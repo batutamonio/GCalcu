@@ -47,8 +47,8 @@ class HistorialAdapter(private val alTocar: (Operacion) -> Unit) : RecyclerView.
             operacionCuando.text = contexto.cuando(o.creada)
             listOf(operacionResultado, operacionExpresion, operacionCuando).forEach { it.setTextColor(colorTexto) }
             if (resaltado.isNotEmpty()) {
-                operacionResultado.highlightTextPart(resaltado, colorPrimario)
-                operacionExpresion.highlightTextPart(resaltado, colorPrimario)
+                operacionResultado.text = o.resultado.highlightTextPart(resaltado, colorPrimario)
+                operacionExpresion.text = operacionExpresion.text.toString().highlightTextPart(resaltado, colorPrimario)
             }
             root.contentDescription = contexto.getString(R.string.operacion_descripcion, o.expresion, o.resultado)
             root.setOnClickListener { alTocar(o) }
