@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/opciones_holder"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="@dimen/small_margin"
+    android:paddingBottom="@dimen/small_margin">
+
+    <org.fossify.commons.views.MyTextView
+        android:id="@+id/opcion_recuperar"
+        style="@style/OpcionDialogo"
+        android:text="@string/recuperar_operacion" />
+
+    <org.fossify.commons.views.MyTextView
+        android:id="@+id/opcion_insertar"
+        style="@style/OpcionDialogo"
+        android:text="@string/insertar_resultado" />
+
+    <org.fossify.commons.views.MyTextView
+        android:id="@+id/opcion_copiar"
+        style="@style/OpcionDialogo"
+        android:text="@string/copiar_resultado" />
+
+    <org.fossify.commons.views.MyTextView
+        android:id="@+id/opcion_borrar"
+        style="@style/OpcionDialogo"
+        android:text="@string/borrar_operacion" />
+
+</LinearLayout>

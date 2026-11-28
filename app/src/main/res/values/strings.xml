@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GCalcu</string>
+    <string name="app_launcher_name">GCalcu</string>
+
+    <!-- Pestañas -->
+    <string name="simple">Simple</string>
+    <string name="cientifica">Científica</string>
+    <string name="conversion">Conversión</string>
+    <string name="proximamente_cientifica">El modo Científica llega en la próxima versión.</string>
+    <string name="proximamente_conversion">El modo Conversión llega en una próxima versión.</string>
+
+    <!-- Pantalla principal -->
+    <string name="buscar_historial">Buscar en el historial</string>
+    <string name="borrar_historial">Borrar historial</string>
+    <string name="borrar_historial_pregunta">¿Borrar todo el historial del modo %s?</string>
+    <string name="borrar">Borrar</string>
+    <string name="historial_borrado">Historial borrado</string>
+    <string name="historial_ya_vacio">El historial ya está vacío</string>
+    <string name="historial_vacio">Aún no hay operaciones. Se guardan al pulsar =.</string>
+    <string name="sin_resultados">Ninguna operación coincide con la búsqueda</string>
+    <string name="ayer">ayer</string>
+
+    <!-- Teclado -->
+    <string name="tecla_borrar_todo">Borrar todo</string>
+    <string name="tecla_borrar">Borrar el último carácter. Mantén pulsado para borrar todo</string>
+    <string name="tecla_parentesis">Paréntesis</string>
+    <string name="tecla_igual">Igual</string>
+
+    <!-- Errores -->
+    <string name="error_division_cero">No se puede dividir entre cero</string>
+    <string name="error_fuera_dominio">Fuera de dominio</string>
+    <string name="error_fuera_rango">Fuera de rango</string>
+
+    <!-- Menú de una operación -->
+    <string name="recuperar_operacion">Recuperar operación</string>
+    <string name="insertar_resultado">Insertar resultado</string>
+    <string name="copiar_resultado">Copiar</string>
+    <string name="borrar_operacion">Borrar</string>
+    <string name="operacion_borrada">Operación borrada</string>
+    <string name="copiado">Copiado: %s</string>
+    <string name="operacion_descripcion">%1$s igual a %2$s</string>
+
+    <!-- Ajustes -->
+    <string name="seccion_general">General</string>
+    <string name="vibrar_al_pulsar">Vibrar al pulsar una tecla</string>
+    <string name="pantalla_encendida">Mantener la pantalla encendida</string>
+    <string name="datos">Datos</string>
+    <string name="borrar_todos_historiales">Borrar todos los historiales</string>
+    <string name="borrar_todos_pregunta">¿Borrar el historial de todos los modos? No se puede deshacer.</string>
+    <string name="historiales_borrados">Historiales borrados</string>
+
+    <!-- Acerca de -->
+    <string name="contacto">Contacto</string>
+    <string name="contacto_texto">Pregúntale a Guzman 🙃</string>
+    <string name="fuentes_titulo">Fuentes</string>
+    <string name="fuentes_valor">De dónde salen los cálculos y los datos</string>
+    <string name="fuentes_texto">Los cálculos se hacen con aritmética decimal exacta (BigDecimal de Java), con 40 cifras en los pasos intermedios. Por eso 0,1 + 0,2 da 0,3 justo.\n\nLos resultados se muestran con hasta 15 cifras significativas. A partir de 10^15, o por debajo de 0,000001, pasan a notación científica: 1,2E+15 es 1,2 × 10^15.\n\nGCalcu no se conecta a internet en esta versión.</string>
+    <string name="faq_1_titulo">¿Por qué 0,1 + 0,2 da 0,3 justo?</string>
+    <string name="faq_1_texto">GCalcu calcula con números decimales exactos, no con los binarios del procesador, que dan 0,30000000000000004. Solo se redondea al mostrar el resultado, a 15 cifras.</string>
+    <string name="faq_2_titulo">¿Cómo funciona el %?</string>
+    <string name="faq_2_texto" formatted="false">Se aplica al número anterior. 200 + 10% da 220 y 200 − 10% da 180. Con × y ÷ es el tanto por ciento normal: 200 × 10% da 20. Solo, 50% es 0,5.</string>
+    <string name="faq_3_titulo">¿Qué pasa si dejo un paréntesis sin cerrar?</string>
+    <string name="faq_3_texto">Al pulsar = se cierran solos y la operación se guarda ya cerrada. La tecla ( ) abre o cierra según lo que tenga sentido. Un número pegado a un paréntesis se multiplica: 2(3) da 6.</string>
+    <string name="faq_4_titulo">¿Dónde se guarda el historial?</string>
+    <string name="faq_4_texto">Solo en este móvil. Cada modo tiene el suyo, con las 500 últimas operaciones. Si repites la misma operación justo seguida no se duplica. Toca una fila para recuperarla, insertar su resultado, copiarlo o borrarla.</string>
+</resources>

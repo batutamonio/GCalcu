@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="alto_tecla">60dp</dimen>
+    <dimen name="margen_tecla">4dp</dimen>
+</resources>
