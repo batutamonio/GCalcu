@@ -16,11 +16,13 @@ class Editor {
 
     companion object {
         const val MAX_CIFRAS = 100
-        private const val BINARIOS = "+×÷"
-        private val OPERADORES = setOf('+', MENOS, '×', '÷')
+        private const val BINARIOS = "+×÷^"
+        private val OPERADORES = setOf('+', MENOS, '×', '÷', '^')
+        private val TOKEN_FINAL = Regex("(sin\\(|cos\\(|tan\\(|ln\\(|log\\(|√\\(|.)$")
 
-        /** Caracteres con los que termina un número o un paréntesis cerrado. */
-        private fun terminaOperando(c: Char?) = c != null && (c.isDigit() || c == ')' || c == '%' || c == ',')
+        /** Caracteres con los que termina un operando: un número, un paréntesis cerrado, π, e... */
+        private fun terminaOperando(c: Char?) =
+            c != null && (c.isDigit() || c == ')' || c == '%' || c == ',' || c == 'π' || c == 'e' || c == '!' || c == '²')
     }
 
     /** Pulsa una tecla. Devuelve false si se ha ignorado (para no vibrar, por ejemplo). */
@@ -30,11 +32,17 @@ class Editor {
         recienCalculado = false
         when (tecla) {
             "C" -> expresion = ""
-            "⌫" -> expresion = expresion.dropLast(1)
+            "⌫" -> expresion = expresion.replace(TOKEN_FINAL, "")
             "()" -> parentesis(nuevo)
+            "(" -> abrir(nuevo)
+            ")" -> cerrar()
             "%" -> porcentaje()
             "," -> coma(nuevo)
-            "+", "×", "÷", MENOS.toString() -> operador(tecla[0])
+            "+", "×", "÷", "^", MENOS.toString() -> operador(tecla[0])
+            "sin", "cos", "tan", "ln", "log", "√" -> funcion(tecla, nuevo)
+            "π", "e" -> constante(tecla, nuevo)
+            "²", "!" -> sufijo(tecla[0])
+            "1/x" -> inverso(nuevo)
             else -> if (tecla.length == 1 && tecla[0].isDigit()) cifra(tecla[0], nuevo) else return false
         }
         return expresion != antes || tecla == "C"
@@ -64,7 +72,7 @@ class Editor {
 
     /** Número que se está escribiendo (lo que va detrás del último operador o paréntesis). */
     private fun numeroActual(): String {
-        val corte = expresion.indexOfLast { it in OPERADORES || it == '(' || it == ')' || it == '%' }
+        val corte = expresion.indexOfLast { !(it.isDigit() || it == ',' || it == 'E') }
         return expresion.substring(corte + 1)
     }
 
@@ -111,7 +119,7 @@ class Editor {
 
     private fun porcentaje() {
         val u = ultimo()
-        if (u == null || !(u.isDigit() || u == ')' || u == ',')) return
+        if (!terminaOperando(u) || u == '%') return
         if (u == ',') expresion = expresion.dropLast(1)
         expresion += "%"
     }
@@ -122,5 +130,45 @@ class Editor {
         val u = ultimo()
         val abiertos = Calculadora.parentesisAbiertos(expresion)
         expresion += if (abiertos > 0 && terminaOperando(u) && u != ',') ")" else "("
+    }
+
+    /** sin, cos, tan, ln, log y √ abren su paréntesis. Tras «=» se aplican al resultado. */
+    private fun funcion(f: String, nuevo: Boolean) {
+        expresion = if (nuevo) "$f($expresion" else "$expresion$f("
+    }
+
+    private fun constante(c: String, nuevo: Boolean) {
+        if (nuevo) expresion = ""
+        expresion += c
+    }
+
+    /** x² y n! van detrás de un número, un paréntesis o una constante. */
+    private fun sufijo(c: Char) {
+        val u = ultimo()
+        if (!terminaOperando(u)) return
+        if (u == ',') expresion = expresion.dropLast(1)
+        expresion += c
+    }
+
+    /** 1/x: escribe «1÷(». Tras «=» se aplica al resultado. */
+    private fun inverso(nuevo: Boolean) {
+        expresion = when {
+            nuevo -> "1÷($expresion"
+            terminaOperando(ultimo()) -> "$expresion×1÷("
+            else -> "${expresion}1÷("
+        }
+    }
+
+    private fun abrir(nuevo: Boolean) {
+        if (nuevo) expresion = ""
+        expresion += "("
+    }
+
+    /** Solo cierra si hay un paréntesis abierto y algo dentro. */
+    private fun cerrar() {
+        val u = ultimo()
+        if (Calculadora.parentesisAbiertos(expresion) <= 0 || !terminaOperando(u)) return
+        if (u == ',') expresion = expresion.dropLast(1)
+        expresion += ")"
     }
 }

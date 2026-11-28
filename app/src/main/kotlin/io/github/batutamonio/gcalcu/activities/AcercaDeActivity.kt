@@ -53,7 +53,9 @@ class AcercaDeActivity : SimpleActivity() {
             FAQItem(R.string.faq_1_titulo, R.string.faq_1_texto),
             FAQItem(R.string.faq_2_titulo, R.string.faq_2_texto),
             FAQItem(R.string.faq_3_titulo, R.string.faq_3_texto),
-            FAQItem(R.string.faq_4_titulo, R.string.faq_4_texto)
+            FAQItem(R.string.faq_4_titulo, R.string.faq_4_texto),
+            FAQItem(R.string.faq_5_titulo, R.string.faq_5_texto),
+            FAQItem(R.string.faq_6_titulo, R.string.faq_6_texto)
         )
         Intent(applicationContext, FAQActivity::class.java).apply {
             putExtra(APP_ICON_IDS, getAppIconIDs())

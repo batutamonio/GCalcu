@@ -6,11 +6,13 @@ import io.github.batutamonio.gcalcu.databinding.ActivityAjustesBinding
 import io.github.batutamonio.gcalcu.extensions.config
 import io.github.batutamonio.gcalcu.helpers.Historial
 import org.fossify.commons.dialogs.ConfirmationDialog
+import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.updateTextColors
 import org.fossify.commons.extensions.viewBinding
 import org.fossify.commons.helpers.NavigationIcon
+import org.fossify.commons.models.RadioItem
 
 class AjustesActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityAjustesBinding::inflate)
@@ -34,6 +36,18 @@ class AjustesActivity : SimpleActivity() {
     private fun configurar() {
         binding.apply {
             ajustesColoresHolder.setOnClickListener { abrirPersonalizarColores() }
+
+            ajustesAngulo.text = getString(if (config.radianesAlAbrir) R.string.radianes else R.string.grados)
+            ajustesAnguloHolder.setOnClickListener {
+                val opciones = arrayListOf(
+                    RadioItem(0, getString(R.string.grados), false),
+                    RadioItem(1, getString(R.string.radianes), true)
+                )
+                RadioGroupDialog(this@AjustesActivity, opciones, if (config.radianesAlAbrir) 1 else 0, R.string.unidad_angulo_al_abrir) {
+                    config.radianesAlAbrir = it as Boolean
+                    ajustesAngulo.text = getString(if (config.radianesAlAbrir) R.string.radianes else R.string.grados)
+                }
+            }
 
             ajustesVibrar.isChecked = config.vibrar
             ajustesVibrarHolder.setOnClickListener {

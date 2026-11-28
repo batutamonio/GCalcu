@@ -7,8 +7,7 @@
     <string name="simple">Simple</string>
     <string name="cientifica">Científica</string>
     <string name="conversion">Conversión</string>
-    <string name="proximamente_cientifica">El modo Científica llega en la próxima versión.</string>
-    <string name="proximamente_conversion">El modo Conversión llega en una próxima versión.</string>
+    <string name="proximamente_conversion">El modo Conversión llega en la próxima versión.</string>
 
     <!-- Pantalla principal -->
     <string name="buscar_historial">Buscar en el historial</string>
@@ -26,6 +25,20 @@
     <string name="tecla_borrar">Borrar el último carácter. Mantén pulsado para borrar todo</string>
     <string name="tecla_parentesis">Paréntesis</string>
     <string name="tecla_igual">Igual</string>
+    <string name="tecla_unidad">Cambiar entre grados y radianes</string>
+    <string name="tecla_potencia">Elevado a</string>
+    <string name="tecla_cuadrado">Al cuadrado</string>
+    <string name="tecla_factorial">Factorial</string>
+    <string name="tecla_inversa">Uno entre</string>
+    <string name="tecla_raiz">Raíz cuadrada</string>
+
+    <!-- Científica -->
+    <string name="gra">GRA</string>
+    <string name="rad">RAD</string>
+    <string name="angulos_grados">Ángulos en grados</string>
+    <string name="angulos_radianes">Ángulos en radianes</string>
+    <string name="cambiado_a_grados">Cambiado a grados, como al calcularla</string>
+    <string name="cambiado_a_radianes">Cambiado a radianes, como al calcularla</string>
 
     <!-- Errores -->
     <string name="error_division_cero">No se puede dividir entre cero</string>
@@ -45,6 +58,9 @@
     <string name="seccion_general">General</string>
     <string name="vibrar_al_pulsar">Vibrar al pulsar una tecla</string>
     <string name="pantalla_encendida">Mantener la pantalla encendida</string>
+    <string name="unidad_angulo_al_abrir">Unidad de ángulo al abrir la app</string>
+    <string name="grados">Grados</string>
+    <string name="radianes">Radianes</string>
     <string name="datos">Datos</string>
     <string name="borrar_todos_historiales">Borrar todos los historiales</string>
     <string name="borrar_todos_pregunta">¿Borrar el historial de todos los modos? No se puede deshacer.</string>
@@ -55,13 +71,17 @@
     <string name="contacto_texto">Pregúntale a Guzman 🙃</string>
     <string name="fuentes_titulo">Fuentes</string>
     <string name="fuentes_valor">De dónde salen los cálculos y los datos</string>
-    <string name="fuentes_texto">Los cálculos se hacen con aritmética decimal exacta (BigDecimal de Java), con 40 cifras en los pasos intermedios. Por eso 0,1 + 0,2 da 0,3 justo.\n\nLos resultados se muestran con hasta 15 cifras significativas. A partir de 10^15, o por debajo de 0,000001, pasan a notación científica: 1,2E+15 es 1,2 × 10^15.\n\nGCalcu no se conecta a internet en esta versión.</string>
+    <string name="fuentes_texto">Los cálculos se hacen con aritmética decimal exacta (BigDecimal de Java), con 40 cifras en los pasos intermedios. Por eso 0,1 + 0,2 da 0,3 justo.\n\nLas funciones de Científica (sin, cos, tan, ln, log, xʸ con decimales) se calculan en coma flotante de doble precisión, con unas 16 cifras. En grados, los ángulos notables dan exacto: sin(30) = 0,5 y cos(90) = 0. Las raíces cuadradas se afinan con el método de Newton a 40 cifras y el factorial es exacto.\n\nLos resultados se muestran con hasta 15 cifras significativas. A partir de 10^15, o por debajo de 0,000001, pasan a notación científica: 1,2E+15 es 1,2 × 10^15.\n\nGCalcu no se conecta a internet en esta versión.</string>
     <string name="faq_1_titulo">¿Por qué 0,1 + 0,2 da 0,3 justo?</string>
     <string name="faq_1_texto">GCalcu calcula con números decimales exactos, no con los binarios del procesador, que dan 0,30000000000000004. Solo se redondea al mostrar el resultado, a 15 cifras.</string>
-    <string name="faq_2_titulo">¿Cómo funciona el %?</string>
+    <string name="faq_2_titulo" formatted="false">¿Cómo funciona el %?</string>
     <string name="faq_2_texto" formatted="false">Se aplica al número anterior. 200 + 10% da 220 y 200 − 10% da 180. Con × y ÷ es el tanto por ciento normal: 200 × 10% da 20. Solo, 50% es 0,5.</string>
     <string name="faq_3_titulo">¿Qué pasa si dejo un paréntesis sin cerrar?</string>
     <string name="faq_3_texto">Al pulsar = se cierran solos y la operación se guarda ya cerrada. La tecla ( ) abre o cierra según lo que tenga sentido. Un número pegado a un paréntesis se multiplica: 2(3) da 6.</string>
+    <string name="faq_5_titulo">¿En qué orden calcula Científica?</string>
+    <string name="faq_5_texto" formatted="false">Primero x², n! y %, luego las potencias (de derecha a izquierda: 2^3^2 es 2^9), luego el signo (−2² da −4), luego × y ÷ y al final + y −. Tras pulsar =, sin, √, 1/x y las demás funciones se aplican al resultado.</string>
+    <string name="faq_6_titulo">¿Qué es GRA y RAD?</string>
+    <string name="faq_6_texto">La unidad de los ángulos de sin, cos y tan: grados o radianes. La línea de arriba dice cuál está activa. Al abrir la app se pone la de Ajustes. Cada operación del historial guarda la suya y, al recuperarla, la calculadora vuelve a esa unidad.</string>
     <string name="faq_4_titulo">¿Dónde se guarda el historial?</string>
     <string name="faq_4_texto">Solo en este móvil. Cada modo tiene el suyo, con las 500 últimas operaciones. Si repites la misma operación justo seguida no se duplica. Toca una fila para recuperarla, insertar su resultado, copiarlo o borrarla.</string>
 </resources>

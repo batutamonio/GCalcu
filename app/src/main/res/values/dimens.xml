@@ -2,4 +2,7 @@
 <resources>
     <dimen name="alto_tecla">60dp</dimen>
     <dimen name="margen_tecla">4dp</dimen>
+    <!-- Científica: teclado normal más bajo y filas de funciones -->
+    <dimen name="alto_tecla_compacta">50dp</dimen>
+    <dimen name="alto_tecla_funcion">40dp</dimen>
 </resources>

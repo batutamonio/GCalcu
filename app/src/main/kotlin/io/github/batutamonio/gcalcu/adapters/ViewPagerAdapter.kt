@@ -10,6 +10,8 @@ import io.github.batutamonio.gcalcu.databinding.FragmentProximamenteBinding
 import io.github.batutamonio.gcalcu.fragments.MyViewPagerFragment
 import io.github.batutamonio.gcalcu.helpers.TAB_CIENTIFICA
 import io.github.batutamonio.gcalcu.helpers.TAB_SIMPLE
+import io.github.batutamonio.gcalcu.models.MODO_CIENTIFICA
+import io.github.batutamonio.gcalcu.models.MODO_SIMPLE
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
 
@@ -19,9 +21,11 @@ class ViewPagerAdapter(private val activity: MainActivity) : PagerAdapter() {
     override fun instantiateItem(container: ViewGroup, position: Int): Any {
         val inflater = activity.layoutInflater
         val fragmento: MyViewPagerFragment = when (position) {
-            TAB_SIMPLE -> FragmentCalculadoraBinding.inflate(inflater, container, false).root
+            TAB_SIMPLE, TAB_CIENTIFICA -> FragmentCalculadoraBinding.inflate(inflater, container, false).root.apply {
+                configurar(if (position == TAB_SIMPLE) MODO_SIMPLE else MODO_CIENTIFICA)
+            }
             else -> FragmentProximamenteBinding.inflate(inflater, container, false).root.apply {
-                ponerTexto(activity.getString(if (position == TAB_CIENTIFICA) R.string.proximamente_cientifica else R.string.proximamente_conversion))
+                ponerTexto(activity.getString(R.string.proximamente_conversion))
             }
         }
         fragmentos[position] = fragmento

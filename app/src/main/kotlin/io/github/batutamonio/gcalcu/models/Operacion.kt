@@ -31,3 +31,5 @@ data class Operacion(
 const val MODO_SIMPLE = "simple"
 const val MODO_CIENTIFICA = "cientifica"
 const val MODO_CONVERSION = "conversion"
+const val ANGULO_GRA = "GRA"
+const val ANGULO_RAD = "RAD"

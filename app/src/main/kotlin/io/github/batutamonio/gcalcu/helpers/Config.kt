@@ -22,6 +22,16 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(PANTALLA_ENCENDIDA, false)
         set(valor) = prefs.edit().putBoolean(PANTALLA_ENCENDIDA, valor).apply()
 
+    /** Unidad de los ángulos en Científica ahora mismo. */
+    var radianes: Boolean
+        get() = prefs.getBoolean(RADIANES, false)
+        set(valor) = prefs.edit().putBoolean(RADIANES, valor).apply()
+
+    /** Ajuste «Unidad de ángulo al abrir»: grados (false) o radianes (true). */
+    var radianesAlAbrir: Boolean
+        get() = prefs.getBoolean(RADIANES_AL_ABRIR, false)
+        set(valor) = prefs.edit().putBoolean(RADIANES_AL_ABRIR, valor).apply()
+
     /** Lo que había escrito en cada modo al cerrar la app. */
     fun expresion(modo: String) = prefs.getString(EXPRESION + modo, "") ?: ""
 

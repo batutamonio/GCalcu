@@ -30,6 +30,8 @@ class MainActivity : SimpleActivity() {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
         appLaunched(BuildConfig.APPLICATION_ID)
+        // Al abrir la app, Científica empieza en la unidad elegida en Ajustes
+        if (savedInstanceState == null) config.radianes = config.radianesAlAbrir
         configurarMenu()
         setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.mainTabsHolder))
         configurarPestanas()
