@@ -36,4 +36,38 @@ class Config(context: Context) : BaseConfig(context) {
     fun expresion(modo: String) = prefs.getString(EXPRESION + modo, "") ?: ""
 
     fun setExpresion(modo: String, valor: String) = prefs.edit().putString(EXPRESION + modo, valor).apply()
+
+    // ---------- Conversión ----------
+
+    var convMagnitud: String
+        get() = prefs.getString(CONV_MAGNITUD, "") ?: ""
+        set(valor) = prefs.edit().putString(CONV_MAGNITUD, valor).apply()
+
+    /** Último par de unidades de cada magnitud, como «psig|barg». Vacío si no hay. */
+    fun convPar(magnitud: String) = prefs.getString(CONV_PAR + magnitud, "") ?: ""
+
+    fun setConvPar(magnitud: String, de: String, a: String) = prefs.edit().putString(CONV_PAR + magnitud, "$de|$a").apply()
+
+    /** Texto de un campo de Conversión (valor, densidad, T, P, Z) tal como se escribió. */
+    fun convCampo(campo: String, porDefecto: String) = prefs.getString(CONV_CAMPO + campo, porDefecto) ?: porDefecto
+
+    fun setConvCampo(campo: String, valor: String) = prefs.edit().putString(CONV_CAMPO + campo, valor).apply()
+
+    var convNormaN: Int
+        get() = prefs.getInt(CONV_NORMA_N, 0)
+        set(valor) = prefs.edit().putInt(CONV_NORMA_N, valor).apply()
+
+    var convNormaS: Int
+        get() = prefs.getInt(CONV_NORMA_S, 0)
+        set(valor) = prefs.edit().putInt(CONV_NORMA_S, valor).apply()
+
+    /** T real en °F (true) o en °C. */
+    var convTF: Boolean
+        get() = prefs.getBoolean(CONV_T_F, false)
+        set(valor) = prefs.edit().putBoolean(CONV_T_F, valor).apply()
+
+    /** P real en psia (true) o en bar(a). */
+    var convPPsi: Boolean
+        get() = prefs.getBoolean(CONV_P_PSI, false)
+        set(valor) = prefs.edit().putBoolean(CONV_P_PSI, valor).apply()
 }

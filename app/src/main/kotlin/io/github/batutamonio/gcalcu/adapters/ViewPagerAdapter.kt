@@ -3,10 +3,9 @@ package io.github.batutamonio.gcalcu.adapters
 import android.view.View
 import android.view.ViewGroup
 import androidx.viewpager.widget.PagerAdapter
-import io.github.batutamonio.gcalcu.R
 import io.github.batutamonio.gcalcu.activities.MainActivity
 import io.github.batutamonio.gcalcu.databinding.FragmentCalculadoraBinding
-import io.github.batutamonio.gcalcu.databinding.FragmentProximamenteBinding
+import io.github.batutamonio.gcalcu.databinding.FragmentConversionBinding
 import io.github.batutamonio.gcalcu.fragments.MyViewPagerFragment
 import io.github.batutamonio.gcalcu.helpers.TAB_CIENTIFICA
 import io.github.batutamonio.gcalcu.helpers.TAB_SIMPLE
@@ -24,9 +23,7 @@ class ViewPagerAdapter(private val activity: MainActivity) : PagerAdapter() {
             TAB_SIMPLE, TAB_CIENTIFICA -> FragmentCalculadoraBinding.inflate(inflater, container, false).root.apply {
                 configurar(if (position == TAB_SIMPLE) MODO_SIMPLE else MODO_CIENTIFICA)
             }
-            else -> FragmentProximamenteBinding.inflate(inflater, container, false).root.apply {
-                ponerTexto(activity.getString(R.string.proximamente_conversion))
-            }
+            else -> FragmentConversionBinding.inflate(inflater, container, false).root
         }
         fragmentos[position] = fragmento
         container.addView(fragmento)

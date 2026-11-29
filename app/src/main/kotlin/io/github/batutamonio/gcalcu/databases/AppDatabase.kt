@@ -7,6 +7,8 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.batutamonio.gcalcu.models.Operacion
 
 @Dao
@@ -39,16 +41,23 @@ interface HistorialDao {
 }
 
 /**
- * Base de datos de la app. Versión 1.
+ * Base de datos de la app. Versión 2: añade la columna «datos» (densidad y condiciones del gas
+ * de Conversión).
  * Cada cambio en las tablas debe subir [version] y añadir su Migration en [MIGRACIONES].
  * Nunca usar fallbackToDestructiveMigration: borraría los datos del usuario.
  */
-@Database(entities = [Operacion::class], version = 1, exportSchema = true)
+@Database(entities = [Operacion::class], version = 2, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun historial(): HistorialDao
 
     companion object {
-        private val MIGRACIONES = arrayOf<androidx.room.migration.Migration>()
+        private val MIGRACION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE operaciones ADD COLUMN datos TEXT")
+            }
+        }
+
+        private val MIGRACIONES = arrayOf<Migration>(MIGRACION_1_2)
 
         @Volatile
         private var instancia: AppDatabase? = null

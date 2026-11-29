@@ -109,7 +109,7 @@ class MainActivity : SimpleActivity() {
         val nombre = getString(PESTANAS[binding.viewPager.currentItem].second)
         ConfirmationDialog(
             this,
-            message = getString(R.string.borrar_historial_pregunta, nombre),
+            message = pestana.preguntaBorrar() ?: getString(R.string.borrar_historial_pregunta, nombre),
             positive = R.string.borrar,
             negative = org.fossify.commons.R.string.cancel
         ) {

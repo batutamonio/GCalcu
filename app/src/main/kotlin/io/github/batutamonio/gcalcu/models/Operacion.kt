@@ -23,6 +23,8 @@ data class Operacion(
     val resultado: String,
     /** Solo en Científica: «GRA» o «RAD». */
     val angulo: String? = null,
+    /** Solo en Conversión: densidad o condiciones del gas usadas, como «clave=valor;...». Desde la versión 2 de la base de datos. */
+    val datos: String? = null,
     val creada: Long = System.currentTimeMillis(),
     val modificada: Long = creada,
     @ColumnInfo(defaultValue = "0") val borrada: Boolean = false

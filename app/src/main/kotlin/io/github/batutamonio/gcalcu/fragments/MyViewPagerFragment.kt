@@ -19,6 +19,9 @@ abstract class MyViewPagerFragment(context: Context, attributeSet: AttributeSet)
     /** «Borrar historial» del menú ⋮. */
     open fun borrarHistorial() {}
 
+    /** Pregunta de «Borrar historial»; null para la de siempre (todo el historial del modo). */
+    open fun preguntaBorrar(): String? = null
+
     /** Si la pestaña tiene historial que borrar (para el menú ⋮). */
     open fun tieneHistorial() = false
 

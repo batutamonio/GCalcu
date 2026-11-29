@@ -15,11 +15,43 @@ object Formato {
      * Resultado para mostrar: hasta 15 cifras significativas, con puntos de miles.
      * Desde 10^15, o por debajo de 10^-6, pasa a notación científica: 1,844674407371E+19.
      */
-    fun resultado(v: BigDecimal): String {
+    fun resultado(v: BigDecimal, cifras: Int = CIFRAS): String {
         if (v.signum() == 0) return "0"
-        val r = v.round(MathContext(CIFRAS, RoundingMode.HALF_UP)).stripTrailingZeros()
+        val r = v.round(MathContext(cifras, RoundingMode.HALF_UP)).stripTrailingZeros()
         val a = r.abs()
         return if (a >= GRANDE || a < PEQUENO) cientifico(r) else plano(r, miles = true)
+    }
+
+    /** Resultado de Conversión: 10 cifras significativas. */
+    fun conversion(d: Double) = resultado(BigDecimal.valueOf(d), 10)
+
+    /**
+     * La línea «1 X = Y Z»: hasta 5 decimales. Pasa a notación científica con 4 cifras si con
+     * 5 decimales quedarían menos de 3 cifras significativas, o si es enorme: 1 IDR = 5,984E-5 EUR.
+     */
+    fun uno(d: Double): String {
+        if (d == 0.0) return "0"
+        val v = BigDecimal.valueOf(d)
+        val a = v.abs()
+        if (a < BigDecimal("0.001") || a >= GRANDE) {
+            return cientifico(v.round(MathContext(4, RoundingMode.HALF_UP)).stripTrailingZeros())
+        }
+        val r = v.setScale(5, RoundingMode.HALF_UP).stripTrailingZeros()
+        return if (r.signum() == 0) "0" else plano(r, miles = true)
+    }
+
+    /** Un número a medio escribir («−1234,5E−3») con los puntos de miles en la parte entera. */
+    fun miles(texto: String): String {
+        if (texto.isEmpty()) return texto
+        val e = texto.indexOf('E')
+        val mantisa = if (e < 0) texto else texto.substring(0, e)
+        val exponente = if (e < 0) "" else texto.substring(e)
+        val signo = if (mantisa.startsWith(Calculadora.MENOS)) Calculadora.MENOS.toString() else ""
+        val sinSigno = mantisa.removePrefix(signo)
+        val coma = sinSigno.indexOf(',')
+        val entera = if (coma < 0) sinSigno else sinSigno.substring(0, coma)
+        val resto = if (coma < 0) "" else sinSigno.substring(coma)
+        return signo + agrupar(entera) + resto + exponente
     }
 
     /** El resultado sin puntos de miles, para seguir operando con él en la expresión. */

@@ -23,7 +23,8 @@ object Historial {
         cambiar(activity, operacion.modo, operacion.grupo, { dao ->
             val ultima = dao.ultima(operacion.modo, operacion.grupo)
             val repetida = ultima != null && ultima.expresion == operacion.expresion &&
-                ultima.resultado == operacion.resultado && ultima.angulo == operacion.angulo
+                ultima.resultado == operacion.resultado && ultima.angulo == operacion.angulo &&
+                ultima.datos == operacion.datos
             if (!repetida) {
                 dao.insertar(operacion)
                 dao.recortar(operacion.modo, operacion.grupo, MAXIMO, System.currentTimeMillis())

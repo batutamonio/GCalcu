@@ -5,4 +5,9 @@
     <!-- Científica: teclado normal más bajo y filas de funciones -->
     <dimen name="alto_tecla_compacta">50dp</dimen>
     <dimen name="alto_tecla_funcion">40dp</dimen>
+    <!-- Conversión -->
+    <dimen name="alto_tecla_numerica">46dp</dimen>
+    <dimen name="relleno_chip">12dp</dimen>
+    <dimen name="alto_chip">34dp</dimen>
+    <dimen name="ancho_etiqueta_norma">64dp</dimen>
 </resources>

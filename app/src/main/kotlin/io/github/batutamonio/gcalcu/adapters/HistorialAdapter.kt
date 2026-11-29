@@ -13,7 +13,10 @@ import org.fossify.commons.extensions.highlightTextPart
  * Filas del historial, de la más reciente a la más antigua. La lista se pinta al revés
  * (reverseLayout) para que la última operación quede justo encima de la expresión.
  */
-class HistorialAdapter(private val alTocar: (Operacion) -> Unit) : RecyclerView.Adapter<HistorialAdapter.Fila>() {
+class HistorialAdapter(
+    private val detalle: (Operacion) -> String? = { it.angulo },
+    private val alTocar: (Operacion) -> Unit
+) : RecyclerView.Adapter<HistorialAdapter.Fila>() {
     private var operaciones = emptyList<Operacion>()
     private var resaltado = ""
     private var colorTexto = 0
@@ -43,7 +46,8 @@ class HistorialAdapter(private val alTocar: (Operacion) -> Unit) : RecyclerView.
         val contexto = holder.itemView.context
         holder.binding.apply {
             operacionResultado.text = o.resultado
-            operacionExpresion.text = if (o.angulo == null) o.expresion else "${o.expresion} · ${o.angulo}"
+            val extra = detalle(o)
+            operacionExpresion.text = if (extra.isNullOrEmpty()) o.expresion else "${o.expresion} · $extra"
             operacionCuando.text = contexto.cuando(o.creada)
             listOf(operacionResultado, operacionExpresion, operacionCuando).forEach { it.setTextColor(colorTexto) }
             if (resaltado.isNotEmpty()) {

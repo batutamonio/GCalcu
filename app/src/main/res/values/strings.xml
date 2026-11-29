@@ -7,7 +7,6 @@
     <string name="simple">Simple</string>
     <string name="cientifica">Científica</string>
     <string name="conversion">Conversión</string>
-    <string name="proximamente_conversion">El modo Conversión llega en la próxima versión.</string>
 
     <!-- Pantalla principal -->
     <string name="buscar_historial">Buscar en el historial</string>
@@ -45,6 +44,41 @@
     <string name="error_fuera_dominio">Fuera de dominio</string>
     <string name="error_fuera_rango">Fuera de rango</string>
 
+    <!-- Conversión -->
+    <string name="frecuentes">Frecuentes</string>
+    <string name="guardar">Guardar</string>
+    <string name="intercambiar_unidades">Intercambiar unidades</string>
+    <string name="unidad_origen">Unidad de origen</string>
+    <string name="unidad_destino">Unidad de destino</string>
+    <string name="tecla_signo">Cambiar el signo</string>
+    <string name="tecla_exponente">Por diez elevado a</string>
+    <string name="densidad">Densidad</string>
+    <string name="kg_m3">kg/m³</string>
+    <string name="condiciones_gas">Condiciones del gas</string>
+    <string name="ver_condiciones_gas">◂ Condiciones del gas</string>
+    <string name="ver_historial">Ver el historial</string>
+    <string name="nm3_a">Nm³ a</string>
+    <string name="scf_a">SCF a</string>
+    <string name="t_real">T real</string>
+    <string name="p_real">P real abs.</string>
+    <string name="compresibilidad_z">Compresibilidad Z</string>
+    <string name="nota_condiciones_reales">T, P y Z reales se aplican a m³/h, cfm, gpm… Z se escribe a mano; descargarla o calcularla llega en una próxima versión.</string>
+    <string name="nota_condiciones_normas">Entre normales y estándar solo cuentan las normas: Nm³ según %1$s y SCF según %2$s.</string>
+    <string name="nota_condiciones_ninguna">Entre unidades reales, o entre dos de la misma norma, no hace falta ningún dato.</string>
+    <string name="conversion_vacia">Aún no hay conversiones de %s. Se guardan con el botón Guardar.</string>
+    <string name="borrar_historial_magnitud_pregunta">¿Borrar el historial de %s?</string>
+    <string name="conversion_guardada">Conversión guardada</string>
+    <string name="nada_que_guardar">Escribe primero un valor</string>
+    <string name="no_se_puede_guardar">No se puede guardar: corrige el error</string>
+    <string name="no_se_puede_recuperar">No se puede recuperar esta conversión</string>
+    <string name="error_solo_positivos">Solo se admiten valores positivos</string>
+    <string name="error_cero_absoluto">Por debajo del cero absoluto (−273,15 °C)</string>
+    <string name="error_vacio_absoluto">Por debajo del vacío absoluto (−1,01325 barg)</string>
+    <string name="error_falta_densidad">Falta la densidad del fluido</string>
+    <string name="error_falta_z">Falta el factor de compresibilidad Z</string>
+    <string name="error_t_real">Temperatura real por debajo del cero absoluto</string>
+    <string name="error_p_real">Falta la presión real (absoluta)</string>
+
     <!-- Menú de una operación -->
     <string name="recuperar_operacion">Recuperar operación</string>
     <string name="insertar_resultado">Insertar resultado</string>
@@ -71,7 +105,7 @@
     <string name="contacto_texto">Pregúntale a Guzman 🙃</string>
     <string name="fuentes_titulo">Fuentes</string>
     <string name="fuentes_valor">De dónde salen los cálculos y los datos</string>
-    <string name="fuentes_texto">Los cálculos se hacen con aritmética decimal exacta (BigDecimal de Java), con 40 cifras en los pasos intermedios. Por eso 0,1 + 0,2 da 0,3 justo.\n\nLas funciones de Científica (sin, cos, tan, ln, log, xʸ con decimales) se calculan en coma flotante de doble precisión, con unas 16 cifras. En grados, los ángulos notables dan exacto: sin(30) = 0,5 y cos(90) = 0. Las raíces cuadradas se afinan con el método de Newton a 40 cifras y el factorial es exacto.\n\nLos resultados se muestran con hasta 15 cifras significativas. A partir de 10^15, o por debajo de 0,000001, pasan a notación científica: 1,2E+15 es 1,2 × 10^15.\n\nGCalcu no se conecta a internet en esta versión.</string>
+    <string name="fuentes_texto">Los cálculos se hacen con aritmética decimal exacta (BigDecimal de Java), con 40 cifras en los pasos intermedios. Por eso 0,1 + 0,2 da 0,3 justo.\n\nLas funciones de Científica (sin, cos, tan, ln, log, xʸ con decimales) se calculan en coma flotante de doble precisión, con unas 16 cifras. En grados, los ángulos notables dan exacto: sin(30) = 0,5 y cos(90) = 0. Las raíces cuadradas se afinan con el método de Newton a 40 cifras y el factorial es exacto.\n\nLos resultados se muestran con hasta 15 cifras significativas. A partir de 10^15, o por debajo de 0,000001, pasan a notación científica: 1,2E+15 es 1,2 × 10^15.\n\nConversión usa factores exactos o de referencia: pulgada = 25,4 mm, libra = 0,45359237 kg, galón EE. UU. = 3,785411784 l, psi = 6.894,757 Pa, BTU (IT) = 1.055,056 J, hp mecánico = 745,7 W, CV = 735,499 W, kcal termoquímica = 4,184 kJ. El año es de 365,25 días y el mes, un doceavo de año. Las presiones manométricas (psig, barg) suman 1 atm (1,01325 bar).\n\nCaudal de gas: Q2 = Q1 × (P1 / (Z1 × T1)) × (Z2 × T2 / P2). Normales (Nm³) a 0 °C (DIN 1343), 15 °C (ISO 13443) o 20 °C, a 1,01325 bar. Estándar (SCF) a 60 °F y 14,696 psia, o a 68 °F (CAGI) o 70 °F y 14,7 psia. En las de referencia Z = 1.\n\nGCalcu no se conecta a internet en esta versión.</string>
     <string name="faq_1_titulo">¿Por qué 0,1 + 0,2 da 0,3 justo?</string>
     <string name="faq_1_texto">GCalcu calcula con números decimales exactos, no con los binarios del procesador, que dan 0,30000000000000004. Solo se redondea al mostrar el resultado, a 15 cifras.</string>
     <string name="faq_2_titulo" formatted="false">¿Cómo funciona el %?</string>
@@ -82,6 +116,10 @@
     <string name="faq_5_texto" formatted="false">Primero x², n! y %, luego las potencias (de derecha a izquierda: 2^3^2 es 2^9), luego el signo (−2² da −4), luego × y ÷ y al final + y −. Tras pulsar =, sin, √, 1/x y las demás funciones se aplican al resultado.</string>
     <string name="faq_6_titulo">¿Qué es GRA y RAD?</string>
     <string name="faq_6_texto">La unidad de los ángulos de sin, cos y tan: grados o radianes. La línea de arriba dice cuál está activa. Al abrir la app se pone la de Ajustes. Cada operación del historial guarda la suya y, al recuperarla, la calculadora vuelve a esa unidad.</string>
+    <string name="faq_7_titulo">¿Cómo se usa Conversión?</string>
+    <string name="faq_7_texto">Elige la magnitud y un par frecuente, o toca una unidad para cambiarla (en el origen salen primero las imperiales y en el destino las métricas). ⇅ invierte el sentido. Cada magnitud recuerda su último par y tiene su propio historial, que solo se guarda con Guardar, junto con la densidad o las condiciones del gas usadas.</string>
+    <string name="faq_8_titulo">¿Qué datos pide el caudal?</string>
+    <string name="faq_8_texto">Caudal másico pide la densidad, en kg/m³, cuando pasas de masa a volumen. Caudal volumétrico enseña las condiciones del gas: la norma de los Nm³ y de los SCF y, para pasar a caudal real (m³/h, cfm…), la temperatura, la presión absoluta y Z. Toca un campo para escribir en él con el teclado.</string>
     <string name="faq_4_titulo">¿Dónde se guarda el historial?</string>
     <string name="faq_4_texto">Solo en este móvil. Cada modo tiene el suyo, con las 500 últimas operaciones. Si repites la misma operación justo seguida no se duplica. Toca una fila para recuperarla, insertar su resultado, copiarlo o borrarla.</string>
 </resources>
