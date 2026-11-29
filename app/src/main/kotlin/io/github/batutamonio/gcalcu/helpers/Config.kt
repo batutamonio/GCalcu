@@ -70,4 +70,43 @@ class Config(context: Context) : BaseConfig(context) {
     var convPPsi: Boolean
         get() = prefs.getBoolean(CONV_P_PSI, false)
         set(valor) = prefs.edit().putBoolean(CONV_P_PSI, valor).apply()
+
+    // ---------- Divisas ----------
+
+    /** Tipos del BCE guardados, como «USD=1.0973;JPY=174.83», y su fecha («2026-11-27»). */
+    var divBce: String
+        get() = prefs.getString(DIV_BCE, "") ?: ""
+        set(valor) = prefs.edit().putString(DIV_BCE, valor).apply()
+
+    var divFechaBce: String
+        get() = prefs.getString(DIV_FECHA_BCE, "") ?: ""
+        set(valor) = prefs.edit().putString(DIV_FECHA_BCE, valor).apply()
+
+    /** Tipos de la fuente no oficial y su fecha. */
+    var divOtras: String
+        get() = prefs.getString(DIV_OTRAS, "") ?: ""
+        set(valor) = prefs.edit().putString(DIV_OTRAS, valor).apply()
+
+    var divFechaOtras: String
+        get() = prefs.getString(DIV_FECHA_OTRAS, "") ?: ""
+        set(valor) = prefs.edit().putString(DIV_FECHA_OTRAS, valor).apply()
+
+    /** Cuándo se descargaron por última vez (milisegundos), aunque fuera solo una fuente. */
+    var divDescarga: Long
+        get() = prefs.getLong(DIV_DESCARGA, 0L)
+        set(valor) = prefs.edit().putLong(DIV_DESCARGA, valor).apply()
+
+    /** El último intento de actualizar falló en el BCE / en la fuente no oficial. */
+    var divFalloBce: Boolean
+        get() = prefs.getBoolean(DIV_FALLO + "bce", false)
+        set(valor) = prefs.edit().putBoolean(DIV_FALLO + "bce", valor).apply()
+
+    var divFalloOtras: Boolean
+        get() = prefs.getBoolean(DIV_FALLO + "otras", false)
+        set(valor) = prefs.edit().putBoolean(DIV_FALLO + "otras", valor).apply()
+
+    /** Periodo del gráfico: «2a», «1a»… */
+    var divPeriodo: String
+        get() = prefs.getString(DIV_PERIODO, "1a") ?: "1a"
+        set(valor) = prefs.edit().putString(DIV_PERIODO, valor).apply()
 }

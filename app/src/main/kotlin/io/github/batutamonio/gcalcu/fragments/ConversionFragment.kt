@@ -16,15 +16,19 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import io.github.batutamonio.gcalcu.R
 import io.github.batutamonio.gcalcu.adapters.HistorialAdapter
 import io.github.batutamonio.gcalcu.databinding.CampoConversionBinding
+import io.github.batutamonio.gcalcu.dialogs.ElegirMonedaDialog
 import io.github.batutamonio.gcalcu.databinding.DialogOperacionBinding
 import io.github.batutamonio.gcalcu.databinding.FragmentConversionBinding
 import io.github.batutamonio.gcalcu.extensions.config
 import io.github.batutamonio.gcalcu.helpers.Historial
+import io.github.batutamonio.gcalcu.helpers.RepoDivisas
 import io.github.batutamonio.gcalcu.models.MODO_CONVERSION
 import io.github.batutamonio.gcalcu.models.Operacion
+import io.github.batutamonio.gcalcu.motor.Calculadora
 import io.github.batutamonio.gcalcu.motor.Conversion
 import io.github.batutamonio.gcalcu.motor.ConversionException
 import io.github.batutamonio.gcalcu.motor.DatosConversion
+import io.github.batutamonio.gcalcu.motor.Divisas
 import io.github.batutamonio.gcalcu.motor.EditorNumero
 import io.github.batutamonio.gcalcu.motor.ErrorConversion
 import io.github.batutamonio.gcalcu.motor.Formato
@@ -39,11 +43,14 @@ import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.updateTextColors
 import org.fossify.commons.models.RadioItem
+import java.time.LocalDate
+import java.util.Locale
 
 /**
  * Modo Conversión: magnitudes, pares frecuentes, valor de origen, resultado y teclado numérico.
  * Caudales mixtos (de masa a volumen o al revés) pide siempre la densidad; Caudal volumétrico enseña
- * las condiciones del gas (normas, T, P y Z reales) en lugar del historial.
+ * las condiciones del gas (normas, T, P y Z reales) en lugar del historial. Divisas, la primera,
+ * enseña arriba el gráfico de evolución del par y convierte con los tipos de cambio descargados.
  */
 class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerFragment(context, attributeSet) {
     private val binding by lazy { FragmentConversionBinding.bind(this) }
@@ -70,6 +77,23 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
     private var verHistorial = false
 
     private val adapter = HistorialAdapter({ detalle(it) }) { menuOperacion(it) }
+
+    // ---------- Estado de Divisas ----------
+
+    /** true si la «magnitud» elegida es Divisas (entonces [magnitud] no se usa). */
+    private var enDivisas = false
+    private var deM = "EUR"
+    private var aM = "USD"
+    private var tipos = Divisas.Tipos(emptyMap(), "", emptyMap(), "")
+    private var periodo = Divisas.Periodo.A1
+
+    /** Gráfico ya cargado (no se guarda: se pierde al cerrar la app) y el que se está pidiendo. */
+    private var serieClave: String? = null
+    private var serie: List<Pair<LocalDate, Double>>? = null
+    private var seriePedida: String? = null
+
+    /** Grupo del historial: el nombre de la magnitud, o «Divisas». */
+    private val grupo get() = if (enDivisas) Divisas.NOMBRE else magnitud.nombre
 
     companion object {
         private val TECLAS = listOf(
@@ -104,9 +128,21 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
             binding.convAHolder.setOnClickListener { elegirUnidad(origen = false) }
             binding.convVerHistorial.setOnClickListener { mostrarHistorial(true) }
             binding.convVolverCondiciones.setOnClickListener { mostrarHistorial(false) }
-            ponerMagnitud(Conversion.magnitud(context.config.convMagnitud))
+            binding.convDivVerHistorial.setOnClickListener { mostrarHistorial(true) }
+            binding.convDivActualizar.setOnClickListener { actualizarTipos(manual = true) }
+            binding.convDivReintentar.setOnClickListener {
+                if (tipos.vacio) actualizarTipos(manual = true) else cargarSerie(forzar = true)
+            }
+            tipos = RepoDivisas.cargar(context.config)
+            periodo = Divisas.Periodo.de(context.config.divPeriodo)
+            if (context.config.convMagnitud == Divisas.NOMBRE) {
+                ponerDivisas()
+            } else {
+                ponerMagnitud(Conversion.magnitud(context.config.convMagnitud))
+            }
         } else {
             cargarHistorial()
+            if (enDivisas && RepoDivisas.caducados(context.config)) actualizarTipos(manual = false)
         }
     }
 
@@ -126,17 +162,17 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
     override fun buscar(texto: String) {
         busqueda = texto.trim()
         if (!iniciado) return
-        if (busqueda.isNotEmpty() && magnitud.nombre == Conversion.CAUDAL_VOLUMETRICO) verHistorial = true
+        if (busqueda.isNotEmpty() && (enDivisas || magnitud.nombre == Conversion.CAUDAL_VOLUMETRICO)) verHistorial = true
         pintarArriba()
         pintarHistorial(operaciones)
     }
 
     override fun tieneHistorial() = operaciones.isNotEmpty()
 
-    override fun preguntaBorrar() = context.getString(R.string.borrar_historial_magnitud_pregunta, magnitud.nombre)
+    override fun preguntaBorrar() = context.getString(R.string.borrar_historial_magnitud_pregunta, grupo)
 
     override fun borrarHistorial() {
-        Historial.borrarHistorial(actividad, MODO_CONVERSION, magnitud.nombre) {
+        Historial.borrarHistorial(actividad, MODO_CONVERSION, grupo) {
             pintarHistorial(it)
             context.toast(R.string.historial_borrado)
         }
@@ -145,6 +181,7 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
     // ---------- Magnitud y unidades ----------
 
     private fun ponerMagnitud(m: Magnitud) {
+        enDivisas = false
         magnitud = m
         context.config.convMagnitud = m.nombre
         // Cada magnitud recuerda su último par; si no, el primer frecuente (imperial → métrico)
@@ -176,10 +213,14 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
     }
 
     private fun intercambiar() {
-        ponerPar(a, de)
+        if (enDivisas) ponerMonedas(aM, deM) else ponerPar(a, de)
     }
 
     private fun elegirUnidad(origen: Boolean) {
+        if (enDivisas) {
+            elegirMoneda(origen)
+            return
+        }
         val lista = if (origen) magnitud.ordenadas(true) else Conversion.destinosPosibles(magnitud, de)
         val actual = if (origen) de else a
         val opciones = ArrayList(lista.mapIndexed { i, u -> RadioItem(i, u.simbolo, u) })
@@ -188,6 +229,237 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
             val u = it as Unidad
             if (origen) ponerPar(u, a) else ponerPar(de, u)
         }
+    }
+
+    // ---------- Divisas ----------
+
+    private fun ponerDivisas() {
+        enDivisas = true
+        context.config.convMagnitud = Divisas.NOMBRE
+        val guardado = context.config.convPar(Divisas.NOMBRE).split("|")
+        if (guardado.size == 2 && guardado[0] in Divisas.NOMBRES && guardado[1] in Divisas.NOMBRES && guardado[0] != guardado[1]) {
+            deM = guardado[0]
+            aM = guardado[1]
+        } else {
+            deM = "EUR"
+            aM = "USD"
+        }
+        verHistorial = busqueda.isNotEmpty()
+        validarMonedas()
+        pintarMagnitudes()
+        cargarHistorial()
+        pintarTodo()
+        if (tipos.vacio || RepoDivisas.caducados(context.config)) actualizarTipos(manual = false) else cargarSerie()
+    }
+
+    /** Si una moneda guardada ya no viene en los tipos, pasa al euro (y la otra, al dólar si chocan). */
+    private fun validarMonedas() {
+        if (tipos.vacio) return
+        if (!tipos.disponible(deM)) {
+            context.toast(context.getString(R.string.moneda_no_disponible, deM))
+            deM = Divisas.EURO
+        }
+        if (!tipos.disponible(aM)) {
+            context.toast(context.getString(R.string.moneda_no_disponible, aM))
+            aM = Divisas.EURO
+        }
+        if (deM == aM) aM = if (deM == Divisas.EURO) "USD" else Divisas.EURO
+        context.config.setConvPar(Divisas.NOMBRE, deM, aM)
+    }
+
+    /** Elegir en un lado la moneda del otro las intercambia. */
+    private fun ponerMonedas(nuevaDe: String, nuevaA: String) {
+        if (nuevaDe == nuevaA) {
+            val antes = deM
+            deM = aM
+            aM = antes
+        } else {
+            deM = nuevaDe
+            aM = nuevaA
+        }
+        context.config.setConvPar(Divisas.NOMBRE, deM, aM)
+        pintarTodo()
+        cargarSerie()
+    }
+
+    private fun elegirMoneda(origen: Boolean) {
+        if (tipos.vacio) {
+            context.toast(R.string.faltan_tipos)
+            return
+        }
+        val titulo = if (origen) R.string.moneda_origen else R.string.moneda_destino
+        ElegirMonedaDialog(actividad, tipos, if (origen) deM else aM, titulo, colorTexto, colorPrimario) {
+            if (origen) ponerMonedas(it, aM) else ponerMonedas(deM, it)
+        }
+    }
+
+    private fun actualizarTipos(manual: Boolean) {
+        if (RepoDivisas.actualizando) return
+        RepoDivisas.actualizar(context.config) { nuevos, todoBien ->
+            tipos = nuevos
+            if (enDivisas) {
+                validarMonedas()
+                pintarTodo()
+                cargarSerie()
+            }
+            if (manual) {
+                context.toast(
+                    when {
+                        todoBien -> R.string.tipos_actualizados
+                        !context.config.divFalloBce || !context.config.divFalloOtras -> R.string.tipos_actualizados_parcial
+                        else -> R.string.tipos_no_actualizados
+                    }
+                )
+            }
+        }
+        pintarEstado()
+        if (enDivisas && tipos.vacio) aviso(R.string.cargando, reintentar = false)
+    }
+
+    /** «Tipo oficial del BCE del 27/11/2026», con «sin actualizar» en naranja si falló la descarga. */
+    private fun pintarEstado() {
+        val estado = binding.convDivEstado
+        if (RepoDivisas.actualizando) {
+            estado.setText(R.string.actualizando_tipos)
+            estado.setTextColor(colorTexto.adjustAlpha(0.7f))
+            return
+        }
+        if (tipos.vacio) {
+            estado.text = ""
+            return
+        }
+        val oficial = tipos.parOficial(deM, aM)
+        val fecha = Divisas.fechaCorta(tipos.fechaPar(deM, aM))
+        val fallo = if (oficial) context.config.divFalloBce else context.config.divFalloOtras || context.config.divFalloBce
+        val texto = context.getString(if (oficial) R.string.estado_oficial else R.string.estado_no_oficial, fecha)
+        estado.text = if (fallo) "$texto · ${context.getString(R.string.sin_actualizar)}" else texto
+        estado.setTextColor(if (fallo) resources.getColor(R.color.naranja_aviso, null) else colorTexto.adjustAlpha(0.7f))
+    }
+
+    private fun pintarPeriodos() {
+        val fila = binding.convDivPeriodos
+        fila.removeAllViews()
+        Divisas.Periodo.values().forEach { p ->
+            fila.addView(nuevoChip(p.etiqueta, p == periodo) {
+                if (p != periodo) {
+                    periodo = p
+                    context.config.divPeriodo = p.etiqueta
+                    pintarPeriodos()
+                    cargarSerie()
+                }
+            })
+        }
+    }
+
+    private fun aviso(mensaje: Int?, reintentar: Boolean) {
+        binding.convDivAviso.beVisibleIf(mensaje != null)
+        if (mensaje != null) binding.convDivMensaje.setText(mensaje)
+        binding.convDivMensaje.setTextColor(colorTexto)
+        binding.convDivReintentar.beVisibleIf(reintentar)
+    }
+
+    /** Pide (o reutiliza) la serie del par y el periodo, y la dibuja. */
+    private fun cargarSerie(forzar: Boolean = false) {
+        if (!enDivisas) return
+        if (tipos.vacio) {
+            serie = null
+            binding.convDivGrafico.ponerDatos(emptyList())
+            binding.convDivVariacion.text = ""
+            aviso(R.string.sin_tipos, reintentar = !RepoDivisas.actualizando)
+            return
+        }
+        val clave = "$deM|$aM|${periodo.etiqueta}|${tipos.fechaPar(deM, aM)}"
+        if (!forzar && clave == serieClave && serie != null) {
+            pintarSerie()
+            return
+        }
+        if (!forzar && clave == seriePedida) return
+        serieClave = clave
+        serie = null
+        seriePedida = clave
+        binding.convDivGrafico.ponerDatos(emptyList())
+        binding.convDivVariacion.text = ""
+        aviso(R.string.cargando, reintentar = false)
+        RepoDivisas.serie(tipos, deM, aM, periodo) { res ->
+            if (serieClave != clave) return@serie
+            seriePedida = null
+            if (res == null) {
+                aviso(R.string.error_grafico, reintentar = true)
+            } else {
+                serie = res
+                pintarSerie()
+            }
+        }
+    }
+
+    private fun pintarSerie() {
+        val datos = serie ?: return
+        aviso(null, reintentar = false)
+        binding.convDivGrafico.colores(aclarar(colorPrimario, 0.35f), colorTexto)
+        binding.convDivGrafico.ponerDatos(datos)
+        val v = Divisas.variacion(datos)
+        val variacion = binding.convDivVariacion
+        if (v == null) {
+            variacion.text = ""
+            return
+        }
+        val numero = String.format(Locale("es", "ES"), "%+.2f %%", v).replace('-', Calculadora.MENOS)
+        variacion.text = context.getString(R.string.variacion_periodo, numero, textoPeriodo(periodo))
+        variacion.setTextColor(
+            when {
+                v > 0.004 -> resources.getColor(R.color.verde_sube, null)
+                v < -0.004 -> resources.getColor(R.color.rojo_error, null)
+                else -> colorTexto
+            }
+        )
+    }
+
+    private fun textoPeriodo(p: Divisas.Periodo) = when (p) {
+        Divisas.Periodo.A2 -> "2 años"
+        Divisas.Periodo.A1 -> "1 año"
+        Divisas.Periodo.M6 -> "6 meses"
+        Divisas.Periodo.M3 -> "3 meses"
+        Divisas.Periodo.D30 -> "30 días"
+        Divisas.Periodo.MES -> "este mes"
+        Divisas.Periodo.D7 -> "7 días"
+        Divisas.Periodo.SEMANA -> "esta semana"
+        Divisas.Periodo.D1 -> "1 día"
+    }
+
+    /** Resultado de Divisas. Devuelve el importe convertido o null. */
+    private fun pintarResultadoDivisas(): Double? {
+        val error = binding.convError
+        error.beVisibleIf(false)
+        val res = binding.convAValor
+        res.setTextColor(aclarar(colorPrimario, 0.35f))
+        res.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
+        val cambio = tipos.cambio(deM, aM)
+        binding.convUno.text = if (cambio == null) "" else "1 $deM = ${Formato.uno(cambio)} $aM"
+        val x = valor(Campo.VALOR)
+        res.text = ""
+        if (x == null) return null
+        if (cambio == null) {
+            error.setText(R.string.faltan_tipos)
+            error.beVisibleIf(true)
+            return null
+        }
+        if (x < 0) {
+            error.setText(R.string.error_solo_positivos)
+            error.beVisibleIf(true)
+            return null
+        }
+        val v = x * cambio
+        if (v.isNaN() || v.isInfinite()) return null
+        res.text = Formato.conversion(v)
+        res.setTextSize(
+            TypedValue.COMPLEX_UNIT_SP,
+            when {
+                res.text.length > 14 -> 20f
+                res.text.length > 11 -> 24f
+                else -> 30f
+            }
+        )
+        return v
     }
 
     // ---------- Teclado y campos ----------
@@ -279,6 +551,11 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
         pintarCampos()
         pintarResultado()
         pintarBotones()
+        if (enDivisas) {
+            pintarEstado()
+            pintarPeriodos()
+            pintarSerie()
+        }
     }
 
     /** Fondo redondeado con el color de las teclas, o relleno con el principal si está elegido. */
@@ -307,8 +584,10 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
     private fun pintarMagnitudes() {
         val fila = binding.convMagnitudes
         fila.removeAllViews()
+        fila.addView(nuevoChip(Divisas.NOMBRE, enDivisas) { if (!enDivisas) ponerDivisas() })
         Conversion.MAGNITUDES.forEach { m ->
-            fila.addView(nuevoChip(m.nombre, m == magnitud) { if (m != magnitud) ponerMagnitud(m) })
+            val elegida = !enDivisas && m == magnitud
+            fila.addView(nuevoChip(m.nombre, elegida) { if (!elegida) ponerMagnitud(m) })
         }
     }
 
@@ -321,6 +600,12 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             setPadding(resources.getDimensionPixelSize(R.dimen.margen_tecla), 0, 0, 0)
         })
+        if (enDivisas) {
+            Divisas.PARES_FRECUENTES.forEach { (x, y) ->
+                fila.addView(nuevoChip("$x → $y", deM == x && aM == y) { ponerMonedas(x, y) })
+            }
+            return
+        }
         magnitud.frecuentes.forEach { (x, y) ->
             val elegido = de.simbolo == x && a.simbolo == y
             fila.addView(nuevoChip("$x → $y", elegido) { ponerPar(magnitud.unidad(x)!!, magnitud.unidad(y)!!) })
@@ -340,6 +625,12 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
         }
         binding.convIntercambiar.backgroundTintList = ColorStateList.valueOf(colorPrimario)
         binding.convIntercambiar.setTextColor(colorPrimario.getContrastColor())
+        binding.convDivActualizar.beVisibleIf(enDivisas)
+        binding.convDivActualizar.backgroundTintList = ColorStateList.valueOf(colorPrimario)
+        binding.convDivActualizar.setTextColor(colorPrimario.getContrastColor())
+        binding.convDivVerHistorial.setColorFilter(colorTexto)
+        binding.convDivReintentar.backgroundTintList = ColorStateList.valueOf(colorPrimario)
+        binding.convDivReintentar.setTextColor(colorPrimario.getContrastColor())
         binding.convGuardar.backgroundTintList = ColorStateList.valueOf(colorPrimario)
         binding.convGuardar.setTextColor(colorPrimario.getContrastColor())
         val unidad = aclarar(colorPrimario, 0.35f)
@@ -351,16 +642,21 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
 
     /** Historial, o en Caudal volumétrico las condiciones del gas (con un botón para ver el historial). */
     private fun pintarArriba() {
-        val condiciones = magnitud.nombre == Conversion.CAUDAL_VOLUMETRICO && !verHistorial
+        val volumetrico = !enDivisas && magnitud.nombre == Conversion.CAUDAL_VOLUMETRICO
+        val condiciones = volumetrico && !verHistorial
+        val grafico = enDivisas && !verHistorial
         binding.convCondiciones.beVisibleIf(condiciones)
-        binding.convHistorialHolder.beVisibleIf(!condiciones)
-        binding.convVolverCondiciones.beVisibleIf(magnitud.nombre == Conversion.CAUDAL_VOLUMETRICO && verHistorial)
+        binding.convDivisas.beVisibleIf(grafico)
+        binding.convHistorialHolder.beVisibleIf(!condiciones && !grafico)
+        binding.convVolverCondiciones.beVisibleIf((volumetrico || enDivisas) && verHistorial)
+        binding.convVolverCondiciones.setText(if (enDivisas) R.string.ver_grafico else R.string.ver_condiciones_gas)
         if (condiciones) pintarCondiciones()
     }
 
     private fun mostrarHistorial(ver: Boolean) {
         verHistorial = ver
         pintarArriba()
+        if (enDivisas && !ver) cargarSerie()
     }
 
     private fun pintarCondiciones() {
@@ -402,14 +698,14 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
     private fun pintarCampos() {
         binding.convDeValor.text = Formato.miles(editores.getValue(Campo.VALOR).texto).ifEmpty { "0" }
         binding.convDeValor.setTextColor(if (campo == Campo.VALOR) colorTexto else colorTexto.adjustAlpha(0.6f))
-        binding.convDeUnidad.text = "${de.simbolo} ▾"
-        binding.convAUnidad.text = "${a.simbolo} ▾"
-        val densidad = Conversion.necesitaDensidad(magnitud, de, a)
+        binding.convDeUnidad.text = (if (enDivisas) deM else de.simbolo) + " ▾"
+        binding.convAUnidad.text = (if (enDivisas) aM else a.simbolo) + " ▾"
+        val densidad = !enDivisas && Conversion.necesitaDensidad(magnitud, de, a)
         binding.convDensidadHolder.beVisibleIf(densidad)
         // El valor vuelve a tener el foco si el campo que lo tenía ya no se ve
         val visibles = mutableSetOf(Campo.VALOR)
         if (densidad) visibles.add(Campo.DENSIDAD)
-        if (magnitud.nombre == Conversion.CAUDAL_VOLUMETRICO && !verHistorial) visibles.addAll(listOf(Campo.T, Campo.P, Campo.Z))
+        if (!enDivisas && magnitud.nombre == Conversion.CAUDAL_VOLUMETRICO && !verHistorial) visibles.addAll(listOf(Campo.T, Campo.P, Campo.Z))
         if (campo !in visibles) campo = Campo.VALOR
         binding.convCampoDensidad.campoUnidad.text = context.getString(R.string.kg_m3)
         binding.convCampoT.campoUnidad.text = (if (context.config.convTF) "°F" else "°C") + " ▾"
@@ -444,6 +740,7 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
 
     /** Convierte el valor escrito. Devuelve el resultado o null, y pinta el error si lo hay. */
     private fun pintarResultado(): Double? {
+        if (enDivisas) return pintarResultadoDivisas()
         val error = binding.convError
         error.beVisibleIf(false)
         val d = datos()
@@ -482,7 +779,7 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
     // ---------- Historial ----------
 
     private fun cargarHistorial() {
-        Historial.cargar(actividad, MODO_CONVERSION, magnitud.nombre) { pintarHistorial(it) }
+        Historial.cargar(actividad, MODO_CONVERSION, grupo) { pintarHistorial(it) }
     }
 
     private fun pintarHistorial(nuevas: List<Operacion>) {
@@ -498,7 +795,7 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
         adapter.actualizar(visibles, busqueda)
         binding.convVacio.beVisibleIf(visibles.isEmpty())
         binding.convVacio.text = if (busqueda.isEmpty()) {
-            context.getString(R.string.conversion_vacia, magnitud.nombre)
+            context.getString(R.string.conversion_vacia, grupo)
         } else {
             context.getString(R.string.sin_resultados)
         }
@@ -507,6 +804,10 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
 
     /** Densidad o condiciones que cuentan en la conversión actual, como «clave=valor;...». */
     private fun datosParaGuardar(): String? {
+        if (enDivisas) {
+            val cambio = tipos.cambio(deM, aM) ?: return null
+            return "tasa=$cambio;fecha=${tipos.fechaPar(deM, aM)};oficial=${if (tipos.parOficial(deM, aM)) 1 else 0}"
+        }
         val partes = mutableListOf<String>()
         if (Conversion.necesitaDensidad(magnitud, de, a)) partes.add("densidad=" + editores.getValue(Campo.DENSIDAD).texto)
         val uso = Conversion.usoCondiciones(magnitud, de, a)
@@ -529,6 +830,13 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
     private fun detalle(o: Operacion): String? {
         val d = leerDatos(o.datos)
         if (d.isEmpty()) return null
+        if (o.grupo == Divisas.NOMBRE) {
+            val tasa = d["tasa"]?.toDoubleOrNull() ?: return null
+            val origen = o.expresion.substringAfter(' ')
+            val destino = o.resultado.substringAfter(' ')
+            val fuente = if (d["oficial"] == "1") "BCE" else context.getString(R.string.no_oficial)
+            return "1 $origen = ${Formato.uno(tasa)} $destino · ${Divisas.fechaCorta(d["fecha"] ?: "")} · $fuente"
+        }
         val partes = mutableListOf<String>()
         d["densidad"]?.let { partes.add("ρ ${Formato.miles(it)} ${context.getString(R.string.kg_m3)}") }
         d["normaN"]?.toIntOrNull()?.let { partes.add("Nm³ a " + Conversion.NORMAS_N[it.coerceIn(0, 2)].nombre) }
@@ -548,9 +856,9 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
         val texto = Formato.miles(editores.getValue(Campo.VALOR).texto)
         val operacion = Operacion(
             modo = MODO_CONVERSION,
-            grupo = magnitud.nombre,
-            expresion = "$texto ${de.simbolo}",
-            resultado = "${Formato.conversion(v)} ${a.simbolo}",
+            grupo = grupo,
+            expresion = "$texto ${if (enDivisas) deM else de.simbolo}",
+            resultado = "${Formato.conversion(v)} ${if (enDivisas) aM else a.simbolo}",
             datos = datosParaGuardar()
         )
         Historial.guardar(actividad, operacion) {
@@ -595,6 +903,20 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
 
     /** Vuelve a poner el valor, las unidades y los datos con que se hizo la conversión. */
     private fun recuperar(o: Operacion) {
+        if (enDivisas) {
+            val origen = o.expresion.substringAfter(' ')
+            val destino = o.resultado.substringAfter(' ')
+            if (origen !in Divisas.NOMBRES || destino !in Divisas.NOMBRES || origen == destino) {
+                context.toast(R.string.no_se_puede_recuperar)
+                return
+            }
+            editores.getValue(Campo.VALOR).poner(Formato.paraExpresion(o.expresion.substringBefore(' ')))
+            campo = Campo.VALOR
+            ponerMonedas(origen, destino)
+            validarMonedas()
+            pintarTodo()
+            return
+        }
         val nuevoDe = magnitud.unidad(o.expresion.substringAfter(' '))
         val nuevoA = magnitud.unidad(o.resultado.substringAfter(' '))
         if (nuevoDe == null || nuevoA == null) {

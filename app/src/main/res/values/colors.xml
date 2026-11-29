@@ -2,4 +2,8 @@
 <resources>
     <!-- Errores del cálculo: rojo claro, legible sobre el fondo oscuro -->
     <color name="rojo_error">#FFFF6B6B</color>
+    <!-- Tipos de cambio sin actualizar -->
+    <color name="naranja_aviso">#FFFFB74D</color>
+    <!-- Variación al alza / a la baja en el gráfico de Divisas -->
+    <color name="verde_sube">#FF81C784</color>
 </resources>
