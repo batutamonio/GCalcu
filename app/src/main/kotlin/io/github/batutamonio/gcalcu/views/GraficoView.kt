@@ -14,7 +14,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 /**
- * Gráfico de línea de la evolución de un tipo de cambio: máximo y mínimo a la izquierda, fechas
+ * Gráfico de línea de la evolución de un tipo de cambio: máximo y mínimo dentro del área, centrados, fechas
  * del primer y último punto abajo. Al tocar o arrastrar se ve el valor del punto más cercano.
  */
 class GraficoView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
@@ -30,8 +30,10 @@ class GraficoView(context: Context, attrs: AttributeSet?) : View(context, attrs)
     private val guia = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(1f) }
     private val texto = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = sp(11f) }
     private val punto = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val extremos = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = sp(11f); textAlign = Paint.Align.CENTER }
 
-    fun colores(colorLinea: Int, colorTexto: Int) {
+    fun colores(colorLinea: Int, colorTexto: Int, colorExtremos: Int) {
+        extremos.color = colorExtremos
         linea.color = colorLinea
         punto.color = colorLinea
         relleno.color = Color.argb(50, Color.red(colorLinea), Color.green(colorLinea), Color.blue(colorLinea))
@@ -65,14 +67,15 @@ class GraficoView(context: Context, attrs: AttributeSet?) : View(context, attrs)
         val alto = height - margenArriba - margenAbajo
         fun y(v: Double) = (margenArriba + alto * (1 - (v - (if (max - min > 0) min else min - rango / 2)) / rango)).toFloat()
 
-        // Guías del máximo y el mínimo, con su valor
+        // Guías del máximo y el mínimo; su valor, dentro del área y centrado (el máximo bajo su línea,
+        // el mínimo sobre la suya), para no chocar con las fechas de abajo
         val yMax = y(max)
         val yMin = y(min)
+        val centro = margenIzq + (width - margenIzq - dp(8f)) / 2
         canvas.drawLine(margenIzq, yMax, width.toFloat(), yMax, guia)
         canvas.drawLine(margenIzq, yMin, width.toFloat(), yMin, guia)
-        texto.textAlign = Paint.Align.LEFT
-        canvas.drawText(Formato.uno(max), margenIzq, yMax - dp(3f), texto)
-        if (max != min) canvas.drawText(Formato.uno(min), margenIzq, yMin + texto.textSize + dp(1f), texto)
+        canvas.drawText(Formato.uno(max), centro, yMax + extremos.textSize + dp(2f), extremos)
+        if (max != min) canvas.drawText(Formato.uno(min), centro, yMin - dp(4f), extremos)
 
         // Línea y relleno
         val camino = Path()

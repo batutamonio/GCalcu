@@ -109,4 +109,26 @@ class Config(context: Context) : BaseConfig(context) {
     var divPeriodo: String
         get() = prefs.getString(DIV_PERIODO, "1a") ?: "1a"
         set(valor) = prefs.edit().putString(DIV_PERIODO, valor).apply()
+
+    // ---------- Gases ----------
+
+    /** Gas con que se calcula Z en Caudal volumétrico («C:1», «M:nombre»); vacío si Z se escribe a mano. */
+    var convGasZ: String
+        get() = prefs.getString(CONV_GAS_Z, "") ?: ""
+        set(valor) = prefs.edit().putString(CONV_GAS_Z, valor).apply()
+
+    /** Fluido de la densidad en Caudales mixtos («L:2», «C:1», «M:nombre»); vacío si es a mano. */
+    var convFluido: String
+        get() = prefs.getString(CONV_FLUIDO, "") ?: ""
+        set(valor) = prefs.edit().putString(CONV_FLUIDO, valor).apply()
+
+    /** Mezclas guardadas (ver Gases.mezclasATexto). */
+    var mezclas: String
+        get() = prefs.getString(MEZCLAS, "") ?: ""
+        set(valor) = prefs.edit().putString(MEZCLAS, valor).apply()
+
+    /** Mezcla recién guardada que hay que elegir al volver: «z|M:nombre» o «densidad|M:nombre». */
+    var gasPendiente: String
+        get() = prefs.getString(GAS_PENDIENTE, "") ?: ""
+        set(valor) = prefs.edit().putString(GAS_PENDIENTE, valor).apply()
 }

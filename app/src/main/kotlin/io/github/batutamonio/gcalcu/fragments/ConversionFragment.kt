@@ -3,6 +3,7 @@ package io.github.batutamonio.gcalcu.fragments
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.util.AttributeSet
@@ -14,12 +15,18 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import io.github.batutamonio.gcalcu.R
+import io.github.batutamonio.gcalcu.activities.MezclaActivity
 import io.github.batutamonio.gcalcu.adapters.HistorialAdapter
 import io.github.batutamonio.gcalcu.databinding.CampoConversionBinding
+import io.github.batutamonio.gcalcu.dialogs.ElegirGasDialog
 import io.github.batutamonio.gcalcu.dialogs.ElegirMonedaDialog
 import io.github.batutamonio.gcalcu.databinding.DialogOperacionBinding
 import io.github.batutamonio.gcalcu.databinding.FragmentConversionBinding
 import io.github.batutamonio.gcalcu.extensions.config
+import io.github.batutamonio.gcalcu.helpers.DESTINO_DENSIDAD
+import io.github.batutamonio.gcalcu.helpers.DESTINO_Z
+import io.github.batutamonio.gcalcu.helpers.EXTRA_DESTINO
+import io.github.batutamonio.gcalcu.helpers.EXTRA_MEZCLA
 import io.github.batutamonio.gcalcu.helpers.Historial
 import io.github.batutamonio.gcalcu.helpers.RepoDivisas
 import io.github.batutamonio.gcalcu.models.MODO_CONVERSION
@@ -32,6 +39,7 @@ import io.github.batutamonio.gcalcu.motor.Divisas
 import io.github.batutamonio.gcalcu.motor.EditorNumero
 import io.github.batutamonio.gcalcu.motor.ErrorConversion
 import io.github.batutamonio.gcalcu.motor.Formato
+import io.github.batutamonio.gcalcu.motor.Gases
 import io.github.batutamonio.gcalcu.motor.Magnitud
 import io.github.batutamonio.gcalcu.motor.Unidad
 import org.fossify.commons.dialogs.RadioGroupDialog
@@ -43,6 +51,7 @@ import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.updateTextColors
 import org.fossify.commons.models.RadioItem
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.Locale
 
@@ -64,7 +73,9 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
 
     /** Campos que se escriben con el teclado. */
     private enum class Campo(val clave: String, val porDefecto: String) {
-        VALOR("valor", ""), DENSIDAD("densidad", "998,21"), T("t", "20"), P("p", "1,01325"), Z("z", "1")
+        VALOR("valor", ""), DENSIDAD("densidad", "998,21"), T("t", "20"), P("p", "1,01325"), Z("z", "1"),
+        /** T y P del fluido de Caudales mixtos (agua según T, o gas). */
+        TM("tm", "15"), PM("pm", "1,01325")
     }
 
     private val editores = Campo.values().associateWith { EditorNumero() }
@@ -96,6 +107,8 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
     private val grupo get() = if (enDivisas) Divisas.NOMBRE else magnitud.nombre
 
     companion object {
+        private val CAMPOS_EXTRA = listOf(Campo.DENSIDAD, Campo.T, Campo.P, Campo.Z, Campo.TM, Campo.PM)
+
         private val TECLAS = listOf(
             listOf("7", "8", "9", "⌫"),
             listOf("4", "5", "6", "C"),
@@ -135,6 +148,8 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
             }
             tipos = RepoDivisas.cargar(context.config)
             periodo = Divisas.Periodo.de(context.config.divPeriodo)
+            aplicarPendiente()
+            recalcularGases()
             if (context.config.convMagnitud == Divisas.NOMBRE) {
                 ponerDivisas()
             } else {
@@ -143,6 +158,10 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
         } else {
             cargarHistorial()
             if (enDivisas && RepoDivisas.caducados(context.config)) actualizarTipos(manual = false)
+            // Al volver (por ejemplo, del editor de mezclas)
+            aplicarPendiente()
+            recalcularGases()
+            if (!enDivisas) pintarTodo()
         }
     }
 
@@ -395,7 +414,7 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
     private fun pintarSerie() {
         val datos = serie ?: return
         aviso(null, reintentar = false)
-        binding.convDivGrafico.colores(aclarar(colorPrimario, 0.35f), colorTexto)
+        binding.convDivGrafico.colores(aclarar(colorPrimario, 0.35f), colorTexto, resources.getColor(R.color.verde_sube, null))
         binding.convDivGrafico.ponerDatos(datos)
         val v = Divisas.variacion(datos)
         val variacion = binding.convDivVariacion
@@ -462,6 +481,176 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
         return v
     }
 
+    // ---------- Gases: Z calculada y fluido de la densidad ----------
+
+    /** Notas bajo Z (Caudal volumétrico) y bajo la densidad (Caudales mixtos), con sus avisos. */
+    private var notaZ: CharSequence? = null
+    private var notaFluido: CharSequence? = null
+
+    private fun mezclas() = Gases.mezclasDeTexto(context.config.mezclas)
+
+    /** Qué pide el fluido de la densidad: (T, P). El agua solo T; los gases, las dos. */
+    private fun camposFluido(): Pair<Boolean, Boolean> {
+        val codigo = context.config.convFluido
+        Gases.liquido(codigo)?.let { return it.segunT to false }
+        return if (Gases.composicion(codigo, mezclas()) != null) true to true else false to false
+    }
+
+    private fun kelvin(t: Double) = if (context.config.convTF) (t - 32) * 5 / 9 + 273.15 else t + 273.15
+
+    private fun bar(p: Double) = if (context.config.convPPsi) p * 0.0689475729 else p
+
+    private fun texto6(v: Double) = Formato.resultado(BigDecimal.valueOf(v), 6)
+
+    private fun condiciones(t: Campo, p: Campo?): String {
+        val tt = Formato.miles(editores.getValue(t).texto) + if (context.config.convTF) " °F" else " °C"
+        if (p == null) return tt
+        return tt + " y " + Formato.miles(editores.getValue(p).texto) + if (context.config.convPPsi) " psia" else " bar(a)"
+    }
+
+    private fun textoErrorGas(e: Gases.ErrorGas) = context.getString(
+        when (e) {
+            Gases.ErrorGas.VACIA -> R.string.error_gas_vacia
+            Gases.ErrorGas.NEGATIVO -> R.string.error_gas_negativo
+            Gases.ErrorGas.P_CERO -> R.string.error_gas_p
+            Gases.ErrorGas.T_CERO -> R.string.error_t_real
+            Gases.ErrorGas.NO_CONVERGE -> R.string.error_gas_converge
+        }
+    )
+
+    /** Texto con el resultado y, debajo, los avisos en naranja. */
+    private fun nota(principal: String, avisos: List<String>): CharSequence {
+        val sb = android.text.SpannableStringBuilder(principal)
+        avisos.forEach { a ->
+            sb.append("\n")
+            val inicio = sb.length
+            sb.append("⚠ ").append(a)
+            sb.setSpan(
+                android.text.style.ForegroundColorSpan(resources.getColor(R.color.naranja_aviso, null)),
+                inicio, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        return sb
+    }
+
+    private fun textosAvisos(r: Gases.Resultado) = r.avisos.sortedBy { it.ordinal }.map {
+        when (it) {
+            Gases.Aviso.FUERA_DE_RANGO -> context.getString(R.string.aviso_fuera_rango)
+            Gases.Aviso.POSIBLE_LIQUIDO -> context.getString(R.string.aviso_liquido)
+            Gases.Aviso.NORMALIZADA -> context.getString(R.string.aviso_normalizada, texto6(r.suma))
+        }
+    }
+
+    /**
+     * Vuelve a calcular Z (si hay gas elegido) y la densidad (si hay fluido elegido) con las T y P
+     * escritas, y deja preparadas sus notas. Un gas o mezcla que ya no existe vuelve a «a mano».
+     */
+    private fun recalcularGases() {
+        val lista = mezclas()
+        notaZ = null
+        notaFluido = null
+
+        val gasZ = context.config.convGasZ
+        if (gasZ.isNotEmpty()) {
+            val comp = Gases.composicion(gasZ, lista)
+            if (comp == null) {
+                context.config.convGasZ = ""
+            } else {
+                val nombre = Gases.nombre(gasZ, lista) ?: ""
+                val t = valor(Campo.T)
+                val p = valor(Campo.P)
+                notaZ = if (t == null || p == null) {
+                    nota(nombre, listOf(context.getString(R.string.error_gas_faltan_tp)))
+                } else {
+                    try {
+                        val r = Gases.calcular(comp, kelvin(t), bar(p))
+                        editores.getValue(Campo.Z).poner(Formato.paraExpresion(texto6(r.z)))
+                        nota(
+                            context.getString(R.string.nota_z, nombre, condiciones(Campo.T, Campo.P), texto6(r.z), texto6(r.densidad)),
+                            textosAvisos(r)
+                        )
+                    } catch (e: Gases.GasException) {
+                        nota(nombre, listOf(textoErrorGas(e.tipo)))
+                    }
+                }
+            }
+        }
+
+        val fluido = context.config.convFluido
+        if (fluido.isEmpty()) return
+        val liquido = Gases.liquido(fluido)
+        if (liquido != null) {
+            if (!liquido.segunT) {
+                editores.getValue(Campo.DENSIDAD).poner(Formato.paraExpresion(texto6(liquido.densidad15)))
+                notaFluido = context.getString(R.string.nota_liquido, liquido.nombre)
+                return
+            }
+            val t = valor(Campo.TM)
+            if (t == null) {
+                notaFluido = nota(liquido.nombre, listOf(context.getString(R.string.error_gas_falta_t)))
+                return
+            }
+            val tC = kelvin(t) - 273.15
+            val rho = Gases.densidadAgua(tC)
+            editores.getValue(Campo.DENSIDAD).poner(Formato.paraExpresion(texto6(rho)))
+            val avisos = if (tC < 0 || tC > 150) listOf(context.getString(R.string.aviso_agua_rango)) else emptyList()
+            notaFluido = nota(context.getString(R.string.nota_agua, condiciones(Campo.TM, null), texto6(rho)), avisos)
+            return
+        }
+        val comp = Gases.composicion(fluido, lista)
+        if (comp == null) {
+            context.config.convFluido = ""
+            return
+        }
+        val nombre = Gases.nombre(fluido, lista) ?: ""
+        val t = valor(Campo.TM)
+        val p = valor(Campo.PM)
+        notaFluido = if (t == null || p == null) {
+            nota(nombre, listOf(context.getString(R.string.error_gas_faltan_tp)))
+        } else {
+            try {
+                val r = Gases.calcular(comp, kelvin(t), bar(p))
+                editores.getValue(Campo.DENSIDAD).poner(Formato.paraExpresion(texto6(r.densidad)))
+                nota(context.getString(R.string.nota_gas_densidad, nombre, condiciones(Campo.TM, Campo.PM), texto6(r.z)), textosAvisos(r))
+            } catch (e: Gases.GasException) {
+                nota(nombre, listOf(textoErrorGas(e.tipo)))
+            }
+        }
+    }
+
+    private fun elegirGas(paraZ: Boolean) {
+        val actual = if (paraZ) context.config.convGasZ else context.config.convFluido
+        ElegirGasDialog(
+            actividad, conLiquidos = !paraZ, actual = actual, mezclas = mezclas(),
+            titulo = if (paraZ) R.string.gas_para_z else R.string.fluido_densidad,
+            colorTexto = colorTexto, colorPrimario = colorPrimario,
+            alElegir = { codigo ->
+                if (paraZ) context.config.convGasZ = codigo else context.config.convFluido = codigo
+                recalcularGases()
+                enfocar(if (paraZ) Campo.Z else Campo.DENSIDAD)
+            },
+            alEditar = { nombre ->
+                val intent = Intent(context, MezclaActivity::class.java)
+                    .putExtra(EXTRA_DESTINO, if (paraZ) DESTINO_Z else DESTINO_DENSIDAD)
+                if (nombre != null) intent.putExtra(EXTRA_MEZCLA, nombre)
+                actividad.startActivity(intent)
+            }
+        )
+    }
+
+    /** Al volver del editor de mezclas: la mezcla recién guardada queda elegida donde se pidió. */
+    private fun aplicarPendiente() {
+        val pendiente = context.config.gasPendiente
+        if (pendiente.isEmpty()) return
+        context.config.gasPendiente = ""
+        val partes = pendiente.split("|", limit = 2)
+        if (partes.size != 2) return
+        when (partes[0]) {
+            DESTINO_Z -> context.config.convGasZ = partes[1]
+            DESTINO_DENSIDAD -> context.config.convFluido = partes[1]
+        }
+    }
+
     // ---------- Teclado y campos ----------
 
     private fun crearTeclado() {
@@ -493,6 +682,10 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
     private fun pulsar(tecla: String, vista: View) {
         if (context.config.vibrar) vista.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         editores.getValue(campo).pulsar(tecla)
+        // Escribir Z o la densidad a mano deja de usar el gas o el fluido elegido
+        if (campo == Campo.Z) context.config.convGasZ = ""
+        if (campo == Campo.DENSIDAD) context.config.convFluido = ""
+        recalcularGases()
         pintarCampos()
         pintarResultado()
     }
@@ -502,6 +695,8 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
         Campo.T -> binding.convCampoT
         Campo.P -> binding.convCampoP
         Campo.Z -> binding.convCampoZ
+        Campo.TM -> binding.convCampoTm
+        Campo.PM -> binding.convCampoPm
         Campo.VALOR -> null
     }
 
@@ -510,17 +705,28 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
         binding.convCampoT.campoEtiqueta.setText(R.string.t_real)
         binding.convCampoP.campoEtiqueta.setText(R.string.p_real)
         binding.convCampoZ.campoEtiqueta.setText(R.string.compresibilidad_z)
-        listOf(Campo.DENSIDAD, Campo.T, Campo.P, Campo.Z).forEach { c ->
+        binding.convCampoTm.campoEtiqueta.setText(R.string.t_fluido)
+        binding.convCampoPm.campoEtiqueta.setText(R.string.p_fluido)
+        CAMPOS_EXTRA.forEach { c ->
             vistaCampo(c)!!.campoHolder.setOnClickListener { enfocar(c) }
         }
-        binding.convCampoT.campoUnidad.setOnClickListener {
-            context.config.convTF = !context.config.convTF
-            enfocar(Campo.T)
+        // °C/°F y bar(a)/psia se comparten entre las condiciones del gas y las del fluido
+        listOf(Campo.T to binding.convCampoT, Campo.TM to binding.convCampoTm).forEach { (c, v) ->
+            v.campoUnidad.setOnClickListener {
+                context.config.convTF = !context.config.convTF
+                recalcularGases()
+                enfocar(c)
+            }
         }
-        binding.convCampoP.campoUnidad.setOnClickListener {
-            context.config.convPPsi = !context.config.convPPsi
-            enfocar(Campo.P)
+        listOf(Campo.P to binding.convCampoP, Campo.PM to binding.convCampoPm).forEach { (c, v) ->
+            v.campoUnidad.setOnClickListener {
+                context.config.convPPsi = !context.config.convPPsi
+                recalcularGases()
+                enfocar(c)
+            }
         }
+        binding.convCampoZ.campoUnidad.setOnClickListener { elegirGas(paraZ = true) }
+        binding.convFluido.setOnClickListener { elegirGas(paraZ = false) }
     }
 
     private fun enfocar(c: Campo) {
@@ -706,12 +912,28 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
         val visibles = mutableSetOf(Campo.VALOR)
         if (densidad) visibles.add(Campo.DENSIDAD)
         if (!enDivisas && magnitud.nombre == Conversion.CAUDAL_VOLUMETRICO && !verHistorial) visibles.addAll(listOf(Campo.T, Campo.P, Campo.Z))
+        val (usaT, usaP) = camposFluido()
+        binding.convCampoTm.campoHolder.beVisibleIf(densidad && usaT)
+        binding.convCampoPm.campoHolder.beVisibleIf(densidad && usaP)
+        if (densidad && usaT) visibles.add(Campo.TM)
+        if (densidad && usaP) visibles.add(Campo.PM)
+        binding.convFluido.text = (Gases.nombre(context.config.convFluido, mezclas()) ?: context.getString(R.string.fluido)) + " ▾"
+        binding.convFluido.setTextColor(aclarar(colorPrimario, 0.35f))
+        binding.convFluido.backgroundTintList = ColorStateList.valueOf(colorTexto.adjustAlpha(0.06f))
+        binding.convFluidoNota.beVisibleIf(densidad && notaFluido != null)
+        binding.convFluidoNota.text = notaFluido
+        binding.convFluidoNota.setTextColor(colorTexto.adjustAlpha(0.8f))
+        binding.convGasNota.beVisibleIf(notaZ != null)
+        binding.convGasNota.text = notaZ
+        binding.convGasNota.setTextColor(colorTexto.adjustAlpha(0.8f))
         if (campo !in visibles) campo = Campo.VALOR
         binding.convCampoDensidad.campoUnidad.text = context.getString(R.string.kg_m3)
         binding.convCampoT.campoUnidad.text = (if (context.config.convTF) "°F" else "°C") + " ▾"
         binding.convCampoP.campoUnidad.text = (if (context.config.convPPsi) "psia" else "bar(a)") + " ▾"
-        binding.convCampoZ.campoUnidad.text = ""
-        listOf(Campo.DENSIDAD, Campo.T, Campo.P, Campo.Z).forEach { c ->
+        binding.convCampoZ.campoUnidad.text = (Gases.nombre(context.config.convGasZ, mezclas()) ?: context.getString(R.string.gas)) + " ▾"
+        binding.convCampoTm.campoUnidad.text = (if (context.config.convTF) "°F" else "°C") + " ▾"
+        binding.convCampoPm.campoUnidad.text = (if (context.config.convPPsi) "psia" else "bar(a)") + " ▾"
+        CAMPOS_EXTRA.forEach { c ->
             val v = vistaCampo(c)!!
             val enfocado = c == campo
             v.campoValor.text = Formato.miles(editores.getValue(c).texto)
@@ -809,7 +1031,18 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
             return "tasa=$cambio;fecha=${tipos.fechaPar(deM, aM)};oficial=${if (tipos.parOficial(deM, aM)) 1 else 0}"
         }
         val partes = mutableListOf<String>()
-        if (Conversion.necesitaDensidad(magnitud, de, a)) partes.add("densidad=" + editores.getValue(Campo.DENSIDAD).texto)
+        if (Conversion.necesitaDensidad(magnitud, de, a)) {
+            partes.add("densidad=" + editores.getValue(Campo.DENSIDAD).texto)
+            val fluido = context.config.convFluido
+            if (fluido.isNotEmpty()) {
+                partes.add("fluido=$fluido")
+                val (usaT, usaP) = camposFluido()
+                if (usaT) partes.add("tm=" + editores.getValue(Campo.TM).texto)
+                if (usaP) partes.add("pm=" + editores.getValue(Campo.PM).texto)
+                if (usaT) partes.add("tF=" + (if (context.config.convTF) 1 else 0))
+                if (usaP) partes.add("pPsi=" + (if (context.config.convPPsi) 1 else 0))
+            }
+        }
         val uso = Conversion.usoCondiciones(magnitud, de, a)
         if (uso.normal) partes.add("normaN=" + context.config.convNormaN)
         if (uso.estandar) partes.add("normaS=" + context.config.convNormaS)
@@ -819,6 +1052,7 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
             partes.add("p=" + editores.getValue(Campo.P).texto)
             partes.add("pPsi=" + (if (context.config.convPPsi) 1 else 0))
             partes.add("z=" + editores.getValue(Campo.Z).texto)
+            if (context.config.convGasZ.isNotEmpty()) partes.add("gas=" + context.config.convGasZ)
         }
         return if (partes.isEmpty()) null else partes.joinToString(";")
     }
@@ -838,12 +1072,22 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
             return "1 $origen = ${Formato.uno(tasa)} $destino · ${Divisas.fechaCorta(d["fecha"] ?: "")} · $fuente"
         }
         val partes = mutableListOf<String>()
-        d["densidad"]?.let { partes.add("ρ ${Formato.miles(it)} ${context.getString(R.string.kg_m3)}") }
+        val lista = mezclas()
+        d["densidad"]?.let { rho ->
+            val extra = mutableListOf<String>()
+            d["fluido"]?.let { f -> extra.add(Gases.nombre(f, lista) ?: f.substringAfter(':')) }
+            d["tm"]?.let { extra.add(Formato.miles(it) + if (d["tF"] == "1") " °F" else " °C") }
+            d["pm"]?.let { extra.add(Formato.miles(it) + if (d["pPsi"] == "1") " psia" else " bar(a)") }
+            partes.add("ρ ${Formato.miles(rho)} ${context.getString(R.string.kg_m3)}" + if (extra.isEmpty()) "" else " (${extra.joinToString(", ")})")
+        }
         d["normaN"]?.toIntOrNull()?.let { partes.add("Nm³ a " + Conversion.NORMAS_N[it.coerceIn(0, 2)].nombre) }
         d["normaS"]?.toIntOrNull()?.let { partes.add("SCF a " + Conversion.NORMAS_S[it.coerceIn(0, 2)].nombre) }
         d["t"]?.let { partes.add(Formato.miles(it) + if (d["tF"] == "1") " °F" else " °C") }
         d["p"]?.let { partes.add(Formato.miles(it) + if (d["pPsi"] == "1") " psia" else " bar(a)") }
-        d["z"]?.let { partes.add("Z " + Formato.miles(it)) }
+        d["z"]?.let { z ->
+            val gas = d["gas"]?.let { g -> Gases.nombre(g, lista) ?: g.substringAfter(':') }
+            partes.add("Z " + Formato.miles(z) + if (gas == null) "" else " ($gas)")
+        }
         return partes.joinToString(" · ")
     }
 
@@ -933,6 +1177,13 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
         d["p"]?.let { editores.getValue(Campo.P).poner(it) }
         d["pPsi"]?.let { context.config.convPPsi = it == "1" }
         d["z"]?.let { editores.getValue(Campo.Z).poner(it) }
+        d["tm"]?.let { editores.getValue(Campo.TM).poner(it) }
+        d["pm"]?.let { editores.getValue(Campo.PM).poner(it) }
+        // El gas y el fluido se recuperan solo si siguen existiendo; si no, quedan los valores guardados
+        val lista = mezclas()
+        if ("z" in d) context.config.convGasZ = d["gas"]?.takeIf { Gases.nombre(it, lista) != null } ?: ""
+        if ("densidad" in d) context.config.convFluido = d["fluido"]?.takeIf { Gases.nombre(it, lista) != null } ?: ""
+        recalcularGases()
         campo = Campo.VALOR
         ponerPar(nuevoDe, nuevoA)
     }

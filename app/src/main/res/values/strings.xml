@@ -62,7 +62,7 @@
     <string name="t_real">T real</string>
     <string name="p_real">P real abs.</string>
     <string name="compresibilidad_z">Compresibilidad Z</string>
-    <string name="nota_condiciones_reales">T, P y Z reales se aplican a m³/h, cfm, gpm… Z se escribe a mano; descargarla o calcularla llega en una próxima versión.</string>
+    <string name="nota_condiciones_reales">T, P y Z reales se aplican a m³/h, cfm, gpm… Z se escribe a mano o se calcula con «Gas ▾».</string>
     <string name="nota_condiciones_normas">Entre normales y estándar solo cuentan las normas: Nm³ según %1$s y SCF según %2$s.</string>
     <string name="nota_condiciones_ninguna">Entre unidades reales, o entre dos de la misma norma, no hace falta ningún dato.</string>
     <string name="conversion_vacia">Aún no hay conversiones de %s. Se guardan con el botón Guardar.</string>
@@ -105,7 +105,7 @@
     <string name="contacto_texto">Pregúntale a Guzman 🙃</string>
     <string name="fuentes_titulo">Fuentes</string>
     <string name="fuentes_valor">De dónde salen los cálculos y los datos</string>
-    <string name="fuentes_texto">Los cálculos se hacen con aritmética decimal exacta (BigDecimal de Java), con 40 cifras en los pasos intermedios. Por eso 0,1 + 0,2 da 0,3 justo.\n\nLas funciones de Científica (sin, cos, tan, ln, log, xʸ con decimales) se calculan en coma flotante de doble precisión, con unas 16 cifras. En grados, los ángulos notables dan exacto: sin(30) = 0,5 y cos(90) = 0. Las raíces cuadradas se afinan con el método de Newton a 40 cifras y el factorial es exacto.\n\nLos resultados se muestran con hasta 15 cifras significativas. A partir de 10^15, o por debajo de 0,000001, pasan a notación científica: 1,2E+15 es 1,2 × 10^15.\n\nConversión usa factores exactos o de referencia: pulgada = 25,4 mm, libra = 0,45359237 kg, galón EE. UU. = 3,785411784 l, psi = 6.894,757 Pa, BTU (IT) = 1.055,056 J, hp mecánico = 745,7 W, CV = 735,499 W, kcal termoquímica = 4,184 kJ. El año es de 365,25 días y el mes, un doceavo de año. Las presiones manométricas (psig, barg) suman 1 atm (1,01325 bar).\n\nCaudal de gas: Q2 = Q1 × (P1 / (Z1 × T1)) × (Z2 × T2 / P2). Normales (Nm³) a 0 °C (DIN 1343), 15 °C (ISO 13443) o 20 °C, a 1,01325 bar. Estándar (SCF) a 60 °F y 14,696 psia, o a 68 °F (CAGI) o 70 °F y 14,7 psia. En las de referencia Z = 1.\n\nDivisas: tipos de referencia del Banco Central Europeo (unas 30 monedas, publicados cada día hábil hacia las 16:00 CET) y, para el resto, los de la API abierta de Fawaz Ahmed (github.com/fawazahmed0/exchange-api), marcados como «no oficial». Los pares sin euro se cruzan por el euro. GCalcu solo se conecta a internet para descargar estos tipos y los gráficos.</string>
+    <string name="fuentes_texto">Los cálculos se hacen con aritmética decimal exacta (BigDecimal de Java), con 40 cifras en los pasos intermedios. Por eso 0,1 + 0,2 da 0,3 justo.\n\nLas funciones de Científica (sin, cos, tan, ln, log, xʸ con decimales) se calculan en coma flotante de doble precisión, con unas 16 cifras. En grados, los ángulos notables dan exacto: sin(30) = 0,5 y cos(90) = 0. Las raíces cuadradas se afinan con el método de Newton a 40 cifras y el factorial es exacto.\n\nLos resultados se muestran con hasta 15 cifras significativas. A partir de 10^15, o por debajo de 0,000001, pasan a notación científica: 1,2E+15 es 1,2 × 10^15.\n\nConversión usa factores exactos o de referencia: pulgada = 25,4 mm, libra = 0,45359237 kg, galón EE. UU. = 3,785411784 l, psi = 6.894,757 Pa, BTU (IT) = 1.055,056 J, hp mecánico = 745,7 W, CV = 735,499 W, kcal termoquímica = 4,184 kJ. El año es de 365,25 días y el mes, un doceavo de año. Las presiones manométricas (psig, barg) suman 1 atm (1,01325 bar).\n\nCaudal de gas: Q2 = Q1 × (P1 / (Z1 × T1)) × (Z2 × T2 / P2). Normales (Nm³) a 0 °C (DIN 1343), 15 °C (ISO 13443) o 20 °C, a 1,01325 bar. Estándar (SCF) a 60 °F y 14,696 psia, o a 68 °F (CAGI) o 70 °F y 14,7 psia. En las de referencia Z = 1.\n\nDivisas: tipos de referencia del Banco Central Europeo (unas 30 monedas, publicados cada día hábil hacia las 16:00 CET) y, para el resto, los de la API abierta de Fawaz Ahmed (github.com/fawazahmed0/exchange-api), marcados como «no oficial». Los pares sin euro se cruzan por el euro. GCalcu solo se conecta a internet para descargar estos tipos y los gráficos.\n\nGases: Z y densidad con la ecuación GERG-2008 (Kunz y Wagner, 2012; norma AGA 8, parte 2), traducida del código de dominio público del NIST (github.com/usnistgov/AGA8). Agua líquida según Kell (1975). Los líquidos de la tabla usan valores típicos a 15 °C.</string>
     <string name="faq_1_titulo">¿Por qué 0,1 + 0,2 da 0,3 justo?</string>
     <string name="faq_1_texto">GCalcu calcula con números decimales exactos, no con los binarios del procesador, que dan 0,30000000000000004. Solo se redondea al mostrar el resultado, a 15 cifras.</string>
     <string name="faq_2_titulo" formatted="false">¿Cómo funciona el %?</string>
@@ -149,4 +149,50 @@
     <string name="faltan_tipos">Faltan los tipos de cambio</string>
     <string name="faq_9_titulo">¿De dónde salen los tipos de cambio?</string>
     <string name="faq_9_texto">Las monedas del Banco Central Europeo usan su tipo oficial, que se publica cada día hábil. El resto viene de una fuente abierta y se marca como «no oficial». Se actualizan solos al entrar en Divisas si tienen más de un día, o con ↻. Sin conexión se usan los últimos descargados, con su fecha en naranja. El gráfico se descarga cada vez y no se guarda; en monedas no oficiales se dibuja con unos 25 puntos del periodo. Guardar anota el tipo y la fecha usados.</string>
+
+    <!-- Gases -->
+    <string name="gas">Gas</string>
+    <string name="fluido">Fluido</string>
+    <string name="t_fluido">T del fluido</string>
+    <string name="p_fluido">P abs. del fluido</string>
+    <string name="gas_para_z">Gas para calcular Z</string>
+    <string name="fluido_densidad">Fluido para la densidad</string>
+    <string name="escribir_a_mano">✕ Escribir el valor a mano</string>
+    <string name="grupo_liquidos">Líquidos (valores típicos a 15 °C)</string>
+    <string name="grupo_mezclas">Mis mezclas</string>
+    <string name="grupo_gases_puros">Gases puros</string>
+    <string name="segun_t">según T</string>
+    <string name="nueva_mezcla">+ Nueva mezcla</string>
+    <string name="nueva_mezcla_titulo">Nueva mezcla</string>
+    <string name="editar_mezcla">Editar mezcla</string>
+    <string name="mezcla">Mezcla</string>
+    <string name="nombre_mezcla">Nombre de la mezcla</string>
+    <string name="borrar_mezcla">Borrar mezcla</string>
+    <string name="borrar_mezcla_pregunta">¿Borrar la mezcla %s?</string>
+    <string name="mezcla_guardada">Mezcla guardada</string>
+    <string name="mezcla_borrada">Mezcla borrada</string>
+    <string name="mezcla_ya_existe">Ya hay una mezcla con ese nombre</string>
+    <string name="falta_nombre_mezcla">Escribe un nombre para la mezcla</string>
+    <string name="componente_mas_de_cien">Ningún componente puede pasar del 100 %</string>
+    <string name="siguiente_componente">Siguiente componente</string>
+    <string name="suma_vacia">Escribe el % molar de al menos un componente</string>
+    <string name="suma_cien">Suma: 100 %</string>
+    <string name="suma_normalizar">Suma: %s %%. Se normalizará a 100 %%.</string>
+    <string name="nota_gerg">Z y densidad con GERG-2008 (AGA 8, parte 2), válida de 90 a 450 K y hasta 350 bar.</string>
+    <string name="nota_z">%1$s a %2$s: Z %3$s · ρ %4$s kg/m³</string>
+    <string name="nota_gas_densidad">%1$s a %2$s (Z %3$s)</string>
+    <string name="nota_agua">Agua a %1$s: %2$s kg/m³</string>
+    <string name="nota_liquido">%s: valor típico a 15 °C; corrígelo si tienes el dato.</string>
+    <string name="aviso_fuera_rango">Fuera del rango de validez de GERG-2008 (90–450 K, hasta 350 bar)</string>
+    <string name="aviso_liquido">El fluido puede estar en fase líquida: Z no es fiable</string>
+    <string name="aviso_normalizada">La composición suma %s %%: se ha normalizado a 100 %%</string>
+    <string name="aviso_agua_rango">Fuera del rango de la fórmula del agua (0–150 °C)</string>
+    <string name="error_gas_vacia">La mezcla no tiene ningún componente</string>
+    <string name="error_gas_negativo">La mezcla tiene un porcentaje negativo</string>
+    <string name="error_gas_p">La presión debe ser mayor que 0</string>
+    <string name="error_gas_converge">El cálculo no converge en estas condiciones</string>
+    <string name="error_gas_faltan_tp">Faltan la T y la P para calcular</string>
+    <string name="error_gas_falta_t">Falta la T para calcular</string>
+    <string name="faq_10_titulo">¿Cómo se calculan Z y la densidad?</string>
+    <string name="faq_10_texto">En Caudal volumétrico, toca «Gas ▾» en Z y elige un gas puro o una mezcla: Z se calcula con la T y la P reales con GERG-2008, la ecuación de la norma AGA 8 (parte 2) para gas natural. En Caudales mixtos, toca «Fluido ▾»: los líquidos usan un valor típico a 15 °C (el agua, según su T) y los gases se calculan a la T y P que escribas. Las mezclas se escriben en % molar; si no suman 100, se normalizan. Si escribes Z o la densidad a mano, deja de usarse el fluido elegido.</string>
 </resources>

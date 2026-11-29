@@ -136,6 +136,15 @@
 
                     </LinearLayout>
 
+                    <!-- Z calculada: gas, condiciones, Z y densidad, y los avisos -->
+                    <TextView
+                        android:id="@+id/conv_gas_nota"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:padding="@dimen/small_margin"
+                        android:textSize="@dimen/smaller_text_size"
+                        android:visibility="gone" />
+
                     <org.fossify.commons.views.MyTextView
                         android:id="@+id/conv_nota"
                         android:layout_width="match_parent"
@@ -434,11 +443,43 @@
             android:paddingEnd="@dimen/medium_margin"
             android:visibility="gone">
 
+            <!-- Fluido del que sale la densidad (o a mano) -->
+            <TextView
+                android:id="@+id/conv_fluido"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_margin="@dimen/tiny_margin"
+                android:background="@drawable/campo_fondo"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxWidth="96dp"
+                android:maxLines="2"
+                android:paddingStart="@dimen/medium_margin"
+                android:paddingEnd="@dimen/medium_margin"
+                android:textSize="@dimen/smaller_text_size" />
+
             <include
                 android:id="@+id/conv_campo_densidad"
                 layout="@layout/campo_conversion" />
 
+            <include
+                android:id="@+id/conv_campo_tm"
+                layout="@layout/campo_conversion" />
+
+            <include
+                android:id="@+id/conv_campo_pm"
+                layout="@layout/campo_conversion" />
+
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/conv_fluido_nota"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="@dimen/activity_margin"
+            android:paddingEnd="@dimen/activity_margin"
+            android:textSize="@dimen/smaller_text_size"
+            android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/conv_teclado"

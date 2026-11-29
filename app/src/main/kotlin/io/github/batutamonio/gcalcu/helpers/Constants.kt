@@ -28,3 +28,13 @@ const val DIV_FECHA_OTRAS = "div_fecha_otras"
 const val DIV_DESCARGA = "div_descarga"
 const val DIV_FALLO = "div_fallo"
 const val DIV_PERIODO = "div_periodo"
+const val CONV_GAS_Z = "conv_gas_z"
+const val CONV_FLUIDO = "conv_fluido"
+const val MEZCLAS = "mezclas"
+const val GAS_PENDIENTE = "gas_pendiente"
+
+// MezclaActivity
+const val EXTRA_MEZCLA = "mezcla"
+const val EXTRA_DESTINO = "destino"
+const val DESTINO_Z = "z"
+const val DESTINO_DENSIDAD = "densidad"
