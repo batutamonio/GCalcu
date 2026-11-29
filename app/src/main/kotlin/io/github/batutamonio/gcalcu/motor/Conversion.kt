@@ -3,7 +3,7 @@ package io.github.batutamonio.gcalcu.motor
 /**
  * Una unidad. [factor] pasa a la unidad base de la magnitud (m², m³, W, Pa, s, kg/s, m³/s...).
  * [sistema]: 'i' imperial, 'm' métrico, 'x' ninguno. [clase]: en Caudal másico 'm' masa y
- * 'v' volumen; en Presión 'g' manométrica; en Caudal volumétrico 'n' normal y 's' estándar.
+ * 'v' volumen (en Caudales mixtos); en Presión 'g' manométrica; en Caudal volumétrico 'n' normal y 's' estándar.
  */
 data class Unidad(val simbolo: String, val factor: Double, val sistema: Char, val clase: Char = ' ')
 
@@ -54,6 +54,7 @@ object Conversion {
     const val VOLUMEN = "Volumen"
     const val CAUDAL_MASICO = "Caudal másico"
     const val CAUDAL_VOLUMETRICO = "Caudal volumétrico"
+    const val CAUDALES_MIXTOS = "Caudales mixtos"
     const val PRESION = "Presión"
     const val TEMPERATURA = "Temperatura"
 
@@ -85,11 +86,9 @@ object Conversion {
         ),
         Magnitud(
             CAUDAL_MASICO, listOf(
-                Unidad("lb/h", LB / 3600, 'i', 'm'), Unidad("lb/s", LB, 'i', 'm'), Unidad("klb/h", LB * 1000 / 3600, 'i', 'm'),
-                Unidad("gpm", GAL / 60, 'i', 'v'), Unidad("cfm", FT3 / 60, 'i', 'v'), Unidad("bbl/día", BBL / 86400, 'i', 'v'),
-                Unidad("kg/h", 1.0 / 3600, 'm', 'm'), Unidad("kg/s", 1.0, 'm', 'm'), Unidad("t/h", 1000.0 / 3600, 'm', 'm'),
-                Unidad("m³/h", 1.0 / 3600, 'm', 'v'), Unidad("l/min", 1.0 / 60000, 'm', 'v'), Unidad("l/s", 0.001, 'm', 'v')
-            ), listOf("lb/h" to "kg/h", "klb/h" to "t/h", "gpm" to "m³/h", "gpm" to "kg/h")
+                Unidad("lb/h", LB / 3600, 'i'), Unidad("lb/s", LB, 'i'), Unidad("klb/h", LB * 1000 / 3600, 'i'),
+                Unidad("kg/h", 1.0 / 3600, 'm'), Unidad("kg/s", 1.0, 'm'), Unidad("t/h", 1000.0 / 3600, 'm')
+            ), listOf("lb/h" to "kg/h", "klb/h" to "t/h", "lb/s" to "kg/s")
         ),
         Magnitud(
             CAUDAL_VOLUMETRICO, listOf(
@@ -100,6 +99,14 @@ object Conversion {
                 Unidad("l/s", 0.001, 'm'), Unidad("l/min", 1.0 / 60000, 'm'), Unidad("l/h", 1.0 / 3.6e6, 'm'),
                 Unidad("Nm³/h", 1.0 / 3600, 'm', 'n'), Unidad("Nm³/día", 1.0 / 86400, 'm', 'n')
             ), listOf("SCFM" to "Nm³/h", "Nm³/h" to "m³/h", "SCFM" to "cfm", "MMSCFD" to "Nm³/día", "gpm" to "m³/h", "cfm" to "m³/h")
+        ),
+        Magnitud(
+            CAUDALES_MIXTOS, listOf(
+                Unidad("lb/h", LB / 3600, 'i', 'm'), Unidad("lb/s", LB, 'i', 'm'), Unidad("klb/h", LB * 1000 / 3600, 'i', 'm'),
+                Unidad("gpm", GAL / 60, 'i', 'v'), Unidad("cfm", FT3 / 60, 'i', 'v'), Unidad("bbl/día", BBL / 86400, 'i', 'v'),
+                Unidad("kg/h", 1.0 / 3600, 'm', 'm'), Unidad("kg/s", 1.0, 'm', 'm'), Unidad("t/h", 1000.0 / 3600, 'm', 'm'),
+                Unidad("m³/h", 1.0 / 3600, 'm', 'v'), Unidad("l/min", 1.0 / 60000, 'm', 'v'), Unidad("l/s", 0.001, 'm', 'v')
+            ), listOf("gpm" to "kg/h", "gpm" to "t/h", "m³/h" to "t/h", "lb/h" to "gpm")
         ),
         Magnitud(
             "Caudal de calor", listOf(
@@ -165,8 +172,14 @@ object Conversion {
 
     fun magnitud(nombre: String) = MAGNITUDES.firstOrNull { it.nombre == nombre } ?: MAGNITUDES[0]
 
-    /** Si la conversión necesita la densidad (Caudal másico, de masa a volumen o al revés). */
-    fun necesitaDensidad(m: Magnitud, de: Unidad, a: Unidad) = m.nombre == CAUDAL_MASICO && de.clase != a.clase
+    /** Si la conversión necesita la densidad (Caudales mixtos: de masa a volumen o al revés). */
+    fun necesitaDensidad(m: Magnitud, de: Unidad, a: Unidad) = m.nombre == CAUDALES_MIXTOS && de.clase != a.clase
+
+    /** Caudales mixtos: el destino siempre es del otro tipo que el origen (masa ↔ volumen). */
+    fun destinosPosibles(m: Magnitud, de: Unidad): List<Unidad> {
+        val todas = m.ordenadas(origen = false)
+        return if (m.nombre == CAUDALES_MIXTOS) todas.filter { it.clase != de.clase } else todas
+    }
 
     /** Qué condiciones del gas cuentan: normas de Nm³, de SCF y condiciones reales. */
     data class UsoCondiciones(val normal: Boolean, val estandar: Boolean, val real: Boolean)

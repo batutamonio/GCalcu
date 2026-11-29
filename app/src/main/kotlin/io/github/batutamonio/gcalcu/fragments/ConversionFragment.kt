@@ -42,7 +42,7 @@ import org.fossify.commons.models.RadioItem
 
 /**
  * Modo Conversión: magnitudes, pares frecuentes, valor de origen, resultado y teclado numérico.
- * Caudal másico pide la densidad cuando se pasa de masa a volumen; Caudal volumétrico enseña
+ * Caudales mixtos (de masa a volumen o al revés) pide siempre la densidad; Caudal volumétrico enseña
  * las condiciones del gas (normas, T, P y Z reales) en lugar del historial.
  */
 class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerFragment(context, attributeSet) {
@@ -99,7 +99,9 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
             binding.convGuardar.setOnClickListener { guardar() }
             binding.convDeUnidad.setOnClickListener { elegirUnidad(origen = true) }
             binding.convAUnidad.setOnClickListener { elegirUnidad(origen = false) }
-            binding.convDeHolder.setOnClickListener { enfocar(Campo.VALOR) }
+            // Tocar el número: si el teclado escribe en otro campo, vuelve al valor; si no, abre las unidades
+            binding.convDeHolder.setOnClickListener { if (campo != Campo.VALOR) enfocar(Campo.VALOR) else elegirUnidad(origen = true) }
+            binding.convAHolder.setOnClickListener { elegirUnidad(origen = false) }
             binding.convVerHistorial.setOnClickListener { mostrarHistorial(true) }
             binding.convVolverCondiciones.setOnClickListener { mostrarHistorial(false) }
             ponerMagnitud(Conversion.magnitud(context.config.convMagnitud))
@@ -153,16 +155,22 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
             m.frecuentes.first()
         }
         de = m.unidad(par.first)!!
-        a = m.unidad(par.second)!!
+        a = valido(de, m.unidad(par.second)!!)
         verHistorial = busqueda.isNotEmpty()
         pintarMagnitudes()
         cargarHistorial()
         pintarTodo()
     }
 
+    /** En Caudales mixtos, si el destino es del mismo tipo que el origen, salta al primero del otro. */
+    private fun valido(origen: Unidad, destino: Unidad): Unidad {
+        val posibles = Conversion.destinosPosibles(magnitud, origen)
+        return if (destino in posibles) destino else posibles.first()
+    }
+
     private fun ponerPar(nuevoDe: Unidad, nuevoA: Unidad) {
         de = nuevoDe
-        a = nuevoA
+        a = valido(nuevoDe, nuevoA)
         context.config.setConvPar(magnitud.nombre, de.simbolo, a.simbolo)
         pintarTodo()
     }
@@ -172,7 +180,7 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
     }
 
     private fun elegirUnidad(origen: Boolean) {
-        val lista = magnitud.ordenadas(origen)
+        val lista = if (origen) magnitud.ordenadas(true) else Conversion.destinosPosibles(magnitud, de)
         val actual = if (origen) de else a
         val opciones = ArrayList(lista.mapIndexed { i, u -> RadioItem(i, u.simbolo, u) })
         val titulo = if (origen) R.string.unidad_origen else R.string.unidad_destino
@@ -320,6 +328,16 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
     }
 
     private fun pintarBotones() {
+        // Teclado numérico: mismo fondo suave que en Simple; ×10ⁿ, ⌫, C y ± en verde claro
+        for (f in 0 until binding.convTeclado.childCount) {
+            val linea = binding.convTeclado.getChildAt(f) as LinearLayout
+            for (t in 0 until linea.childCount) {
+                val boton = linea.getChildAt(t) as TextView
+                val destacada = (boton.tag as String) in setOf("E", "⌫", "C", "±")
+                boton.backgroundTintList = ColorStateList.valueOf(colorTexto.adjustAlpha(0.08f))
+                boton.setTextColor(if (destacada) aclarar(colorPrimario, 0.35f) else colorTexto)
+            }
+        }
         binding.convIntercambiar.backgroundTintList = ColorStateList.valueOf(colorPrimario)
         binding.convIntercambiar.setTextColor(colorPrimario.getContrastColor())
         binding.convGuardar.backgroundTintList = ColorStateList.valueOf(colorPrimario)

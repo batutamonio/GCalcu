@@ -255,6 +255,7 @@
         <!-- Resultado: a la izquierda «1 X = Y Z», a la derecha el resultado y su unidad -->
         <LinearLayout
             android:id="@+id/conv_a_holder"
+            android:background="?attr/selectableItemBackground"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"

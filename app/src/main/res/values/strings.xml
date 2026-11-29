@@ -117,9 +117,9 @@
     <string name="faq_6_titulo">¿Qué es GRA y RAD?</string>
     <string name="faq_6_texto">La unidad de los ángulos de sin, cos y tan: grados o radianes. La línea de arriba dice cuál está activa. Al abrir la app se pone la de Ajustes. Cada operación del historial guarda la suya y, al recuperarla, la calculadora vuelve a esa unidad.</string>
     <string name="faq_7_titulo">¿Cómo se usa Conversión?</string>
-    <string name="faq_7_texto">Elige la magnitud y un par frecuente, o toca una unidad para cambiarla (en el origen salen primero las imperiales y en el destino las métricas). ⇅ invierte el sentido. Cada magnitud recuerda su último par y tiene su propio historial, que solo se guarda con Guardar, junto con la densidad o las condiciones del gas usadas.</string>
+    <string name="faq_7_texto">Elige la magnitud y un par frecuente, o toca una unidad o su número para cambiarla (en el origen salen primero las imperiales y en el destino las métricas). ⇅ invierte el sentido. Cada magnitud recuerda su último par y tiene su propio historial, que solo se guarda con Guardar, junto con la densidad o las condiciones del gas usadas.</string>
     <string name="faq_8_titulo">¿Qué datos pide el caudal?</string>
-    <string name="faq_8_texto">Caudal másico pide la densidad, en kg/m³, cuando pasas de masa a volumen. Caudal volumétrico enseña las condiciones del gas: la norma de los Nm³ y de los SCF y, para pasar a caudal real (m³/h, cfm…), la temperatura, la presión absoluta y Z. Toca un campo para escribir en él con el teclado.</string>
+    <string name="faq_8_texto">Caudales mixtos pasa de masa a volumen o al revés y pide siempre la densidad, en kg/m³: si el origen es de masa, el destino solo ofrece volúmenes, y al revés. Caudal volumétrico enseña las condiciones del gas: la norma de los Nm³ y de los SCF y, para pasar a caudal real (m³/h, cfm…), la temperatura, la presión absoluta y Z. Toca un campo para escribir en él con el teclado.</string>
     <string name="faq_4_titulo">¿Dónde se guarda el historial?</string>
     <string name="faq_4_texto">Solo en este móvil. Cada modo tiene el suyo, con las 500 últimas operaciones. Si repites la misma operación justo seguida no se duplica. Toca una fila para recuperarla, insertar su resultado, copiarlo o borrarla.</string>
 </resources>
