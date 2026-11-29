@@ -13,9 +13,11 @@ import io.github.batutamonio.gcalcu.R
 import io.github.batutamonio.gcalcu.databinding.ActivityMezclaBinding
 import io.github.batutamonio.gcalcu.extensions.config
 import io.github.batutamonio.gcalcu.helpers.DESTINO_DENSIDAD
+import io.github.batutamonio.gcalcu.helpers.EXTRA_CORRIENTE
 import io.github.batutamonio.gcalcu.helpers.DESTINO_Z
 import io.github.batutamonio.gcalcu.helpers.EXTRA_DESTINO
 import io.github.batutamonio.gcalcu.helpers.EXTRA_MEZCLA
+import io.github.batutamonio.gcalcu.motor.Corrientes
 import io.github.batutamonio.gcalcu.motor.EditorNumero
 import io.github.batutamonio.gcalcu.motor.Formato
 import io.github.batutamonio.gcalcu.motor.Gases
@@ -63,6 +65,11 @@ class MezclaActivity : SimpleActivity() {
             mezcla.porcentajes.forEachIndexed { i, p -> if (i < editores.size) editores[i].poner(p) }
         } else {
             original = null
+            // «Copiar a mis mezclas» desde una corriente típica: nueva mezcla con sus valores
+            Corrientes.LISTA.getOrNull(intent.getIntExtra(EXTRA_CORRIENTE, -1))?.let { c ->
+                if (savedInstanceState == null) binding.mezclaNombre.setText(c.nombre)
+                Corrientes.comoTextos(c).forEachIndexed { i, p -> editores[i].poner(p) }
+            }
         }
         binding.mezclaToolbar.setTitle(if (original == null) R.string.nueva_mezcla_titulo else R.string.editar_mezcla)
         binding.mezclaToolbar.menu.findItem(R.id.mezcla_borrar)?.isVisible = original != null

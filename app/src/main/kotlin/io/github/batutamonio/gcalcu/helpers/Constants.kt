@@ -36,5 +36,6 @@ const val GAS_PENDIENTE = "gas_pendiente"
 // MezclaActivity
 const val EXTRA_MEZCLA = "mezcla"
 const val EXTRA_DESTINO = "destino"
+const val EXTRA_CORRIENTE = "corriente"
 const val DESTINO_Z = "z"
 const val DESTINO_DENSIDAD = "densidad"

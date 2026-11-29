@@ -5,7 +5,7 @@ package io.github.batutamonio.gcalcu.motor
  * y una tabla de líquidos a 15 °C. Sin nada de Android, para poder probarlo.
  *
  * Un fluido se identifica con un texto: «C:1» (componente 1, metano), «M:Gas red» (mezcla) o
- * «L:2» (líquido 2 de la tabla).
+ * «L:2» (líquido 2 de la tabla) o «T:5» (corriente típica 5, ver [Corrientes]).
  */
 object Gases {
     data class Componente(val nombre: String, val formula: String)
@@ -128,13 +128,18 @@ object Gases {
     fun nombre(codigo: String, mezclas: List<Mezcla>): String? {
         componente(codigo)?.let { return COMPONENTES[it - 1].nombre }
         liquido(codigo)?.let { return it.nombre }
+        Corrientes.de(codigo)?.let { return Corrientes.nombre(it) }
         mezcla(codigo)?.let { n -> return mezclas.firstOrNull { it.nombre == n }?.nombre }
         return null
     }
 
+    /** Corriente típica con olefinas tratadas como parafinas: Z es aproximada. */
+    fun aproximada(codigo: String) = Corrientes.de(codigo)?.aproximada == true
+
     /** Composición en % de un gas («C:» o «M:»), o null si no es un gas o no existe. */
     fun composicion(codigo: String, mezclas: List<Mezcla>): DoubleArray? {
         componente(codigo)?.let { return puro(it) }
+        Corrientes.de(codigo)?.let { return it.valores() }
         mezcla(codigo)?.let { n -> return mezclas.firstOrNull { it.nombre == n }?.valores() }
         return null
     }

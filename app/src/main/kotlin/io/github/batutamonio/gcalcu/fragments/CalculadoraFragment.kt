@@ -69,6 +69,9 @@ class CalculadoraFragment(context: Context, attributeSet: AttributeSet) : MyView
         )
         private const val OPERADORES = "÷×−+%^"
 
+        /** Teclas de las filas de funciones de Científica: todas van en verde. */
+        private val TECLAS_FUNCION = TECLAS_CIENTIFICAS.flatten().map { it.second }.toSet()
+
         /** Mezcla un color con blanco: [cantidad] 0 lo deja igual y 1 lo vuelve blanco. */
         private fun aclarar(color: Int, cantidad: Float): Int {
             fun canal(c: Int) = (c + (255 - c) * cantidad).toInt().coerceIn(0, 255)
@@ -204,7 +207,7 @@ class CalculadoraFragment(context: Context, attributeSet: AttributeSet) : MyView
                     else -> {
                         boton.backgroundTintList = ColorStateList.valueOf(colorTexto.adjustAlpha(0.08f))
                         // El verde del tema, más claro, para que se lea bien sobre el fondo oscuro
-                        val destacada = tecla in OPERADORES || tecla == "C" || tecla == "⌫" || tecla == "GRA"
+                        val destacada = tecla in OPERADORES || tecla == "C" || tecla == "⌫" || tecla in TECLAS_FUNCION
                         boton.setTextColor(if (destacada) aclarar(colorPrimario, 0.35f) else colorTexto)
                     }
                 }

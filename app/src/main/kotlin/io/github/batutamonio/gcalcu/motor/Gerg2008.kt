@@ -111,7 +111,12 @@ object Gerg2008 {
     @Synchronized
     fun estado(t: Double, pKPa: Double, x: DoubleArray): Estado {
         val mm = masaMolar(x)
-        val d = densidad(t, pKPa, x)
+        // Si la búsqueda del NIST no converge (p. ej. un líquido claro), se prueba la raíz líquida
+        val d = try {
+            densidad(t, pKPa, x)
+        } catch (e: NoConverge) {
+            densidadLiquida(t, pKPa, x) ?: throw e
+        }
         val z = if (d > epsilon) pKPa / (d * RGERG * t) else 1.0
         // Si además hay una raíz líquida distinta y su energía de Gibbs es menor, la fase estable
         // es la líquida (el gas calculado sería metaestable). Para mezclas es solo una indicación.

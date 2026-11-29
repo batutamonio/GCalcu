@@ -193,6 +193,10 @@
     <string name="error_gas_converge">El cálculo no converge en estas condiciones</string>
     <string name="error_gas_faltan_tp">Faltan la T y la P para calcular</string>
     <string name="error_gas_falta_t">Falta la T para calcular</string>
+    <string name="grupo_corrientes">Corrientes típicas</string>
+    <string name="copiar_a_mezclas">Copiar a mis mezclas</string>
+    <string name="nota_corrientes">Valores típicos de bibliografía general, no de diseño. ✎ copia la corriente a Mis mezclas para ajustarla. ≈: olefinas tratadas como parafinas.</string>
+    <string name="aviso_olefinas">Z aproximada: olefinas tratadas como parafinas</string>
     <string name="faq_10_titulo">¿Cómo se calculan Z y la densidad?</string>
     <string name="faq_10_texto">En Caudal volumétrico, toca «Gas ▾» en Z y elige un gas puro o una mezcla: Z se calcula con la T y la P reales con GERG-2008, la ecuación de la norma AGA 8 (parte 2) para gas natural. En Caudales mixtos, toca «Fluido ▾»: los líquidos usan un valor típico a 15 °C (el agua, según su T) y los gases se calculan a la T y P que escribas. Las mezclas se escriben en % molar; si no suman 100, se normalizan. Si escribes Z o la densidad a mano, deja de usarse el fluido elegido.</string>
 </resources>

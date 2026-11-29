@@ -25,6 +25,7 @@ import io.github.batutamonio.gcalcu.databinding.FragmentConversionBinding
 import io.github.batutamonio.gcalcu.extensions.config
 import io.github.batutamonio.gcalcu.helpers.DESTINO_DENSIDAD
 import io.github.batutamonio.gcalcu.helpers.DESTINO_Z
+import io.github.batutamonio.gcalcu.helpers.EXTRA_CORRIENTE
 import io.github.batutamonio.gcalcu.helpers.EXTRA_DESTINO
 import io.github.batutamonio.gcalcu.helpers.EXTRA_MEZCLA
 import io.github.batutamonio.gcalcu.helpers.Historial
@@ -533,12 +534,15 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
         return sb
     }
 
-    private fun textosAvisos(r: Gases.Resultado) = r.avisos.sortedBy { it.ordinal }.map {
-        when (it) {
-            Gases.Aviso.FUERA_DE_RANGO -> context.getString(R.string.aviso_fuera_rango)
-            Gases.Aviso.POSIBLE_LIQUIDO -> context.getString(R.string.aviso_liquido)
-            Gases.Aviso.NORMALIZADA -> context.getString(R.string.aviso_normalizada, texto6(r.suma))
+    private fun textosAvisos(r: Gases.Resultado, codigo: String): List<String> {
+        val avisos = r.avisos.sortedBy { it.ordinal }.map {
+            when (it) {
+                Gases.Aviso.FUERA_DE_RANGO -> context.getString(R.string.aviso_fuera_rango)
+                Gases.Aviso.POSIBLE_LIQUIDO -> context.getString(R.string.aviso_liquido)
+                Gases.Aviso.NORMALIZADA -> context.getString(R.string.aviso_normalizada, texto6(r.suma))
+            }
         }
+        return if (Gases.aproximada(codigo)) avisos + context.getString(R.string.aviso_olefinas) else avisos
     }
 
     /**
@@ -567,7 +571,7 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
                         editores.getValue(Campo.Z).poner(Formato.paraExpresion(texto6(r.z)))
                         nota(
                             context.getString(R.string.nota_z, nombre, condiciones(Campo.T, Campo.P), texto6(r.z), texto6(r.densidad)),
-                            textosAvisos(r)
+                            textosAvisos(r, gasZ)
                         )
                     } catch (e: Gases.GasException) {
                         nota(nombre, listOf(textoErrorGas(e.tipo)))
@@ -611,7 +615,7 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
             try {
                 val r = Gases.calcular(comp, kelvin(t), bar(p))
                 editores.getValue(Campo.DENSIDAD).poner(Formato.paraExpresion(texto6(r.densidad)))
-                nota(context.getString(R.string.nota_gas_densidad, nombre, condiciones(Campo.TM, Campo.PM), texto6(r.z)), textosAvisos(r))
+                nota(context.getString(R.string.nota_gas_densidad, nombre, condiciones(Campo.TM, Campo.PM), texto6(r.z)), textosAvisos(r, fluido))
             } catch (e: Gases.GasException) {
                 nota(nombre, listOf(textoErrorGas(e.tipo)))
             }
@@ -634,6 +638,13 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
                     .putExtra(EXTRA_DESTINO, if (paraZ) DESTINO_Z else DESTINO_DENSIDAD)
                 if (nombre != null) intent.putExtra(EXTRA_MEZCLA, nombre)
                 actividad.startActivity(intent)
+            },
+            alCopiar = { indice ->
+                actividad.startActivity(
+                    Intent(context, MezclaActivity::class.java)
+                        .putExtra(EXTRA_DESTINO, if (paraZ) DESTINO_Z else DESTINO_DENSIDAD)
+                        .putExtra(EXTRA_CORRIENTE, indice)
+                )
             }
         )
     }

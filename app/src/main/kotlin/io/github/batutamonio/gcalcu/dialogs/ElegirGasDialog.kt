@@ -10,6 +10,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import io.github.batutamonio.gcalcu.R
+import io.github.batutamonio.gcalcu.motor.Corrientes
 import io.github.batutamonio.gcalcu.motor.Formato
 import io.github.batutamonio.gcalcu.motor.Gases
 import org.fossify.commons.extensions.adjustAlpha
@@ -19,7 +20,8 @@ import java.math.BigDecimal
 
 /**
  * Selector de fluido: líquidos a 15 °C (solo para la densidad), mezclas del usuario (con «✎» para
- * editarlas y «+ Nueva mezcla») y los 21 gases puros de GERG-2008. Con algo elegido, la primera fila
+ * editarlas y «+ Nueva mezcla»), los 21 gases puros de GERG-2008 y las corrientes típicas por
+ * unidad de proceso (plegadas; «✎» las copia a Mis mezclas). Con algo elegido, la primera fila
  * deja volver a escribir el valor a mano.
  */
 class ElegirGasDialog(
@@ -33,8 +35,13 @@ class ElegirGasDialog(
     /** Código elegido («L:2», «M:nombre», «C:1»), o "" para escribir a mano. */
     private val alElegir: (String) -> Unit,
     /** Abrir el editor de mezclas: null para una nueva, o el nombre de la que se edita. */
-    private val alEditar: (String?) -> Unit
+    private val alEditar: (String?) -> Unit,
+    /** Abrir el editor con una copia de la corriente típica de ese índice. */
+    private val alCopiar: (Int) -> Unit
 ) {
+    /** Unidades de proceso desplegadas: al abrir, la de la corriente elegida. */
+    private val abiertas = mutableSetOf<String>().apply { Corrientes.de(actual)?.let { add(it.unidad) } }
+
     private var dialogo: AlertDialog? = null
     private val lista = LinearLayout(actividad).apply { orientation = LinearLayout.VERTICAL }
 
@@ -83,6 +90,30 @@ class ElegirGasDialog(
         }
     }
 
+    /** Fila con texto que se elige y un «✎» a la derecha. */
+    private fun filaConLapiz(texto: String, codigo: String, descripcion: Int, alElegirla: () -> Unit, alLapiz: () -> Unit): LinearLayout {
+        val linea = LinearLayout(actividad).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        linea.addView(fila(texto, codigo, alElegirla), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        linea.addView(TextView(actividad).apply {
+            text = "✎"
+            contentDescription = actividad.getString(descripcion)
+            setTextColor(colorPrimario)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            gravity = Gravity.CENTER
+            minWidth = dp(48f)
+            minHeight = dp(44f)
+            setBackgroundResource(fondo())
+            setOnClickListener {
+                dialogo?.dismiss()
+                alLapiz()
+            }
+        })
+        return linea
+    }
+
     private fun pintar() {
         lista.removeAllViews()
         if (actual.isNotEmpty()) lista.addView(fila(actividad.getString(R.string.escribir_a_mano), null) { alElegir("") })
@@ -98,29 +129,7 @@ class ElegirGasDialog(
 
         lista.addView(cabecera(R.string.grupo_mezclas))
         mezclas.forEach { m ->
-            val linea = LinearLayout(actividad).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            linea.addView(
-                fila(m.nombre, "M:${m.nombre}") { alElegir("M:${m.nombre}") },
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            )
-            linea.addView(TextView(actividad).apply {
-                text = "✎"
-                contentDescription = actividad.getString(R.string.editar_mezcla)
-                setTextColor(colorPrimario)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-                gravity = Gravity.CENTER
-                minWidth = dp(48f)
-                minHeight = dp(44f)
-                setBackgroundResource(fondo())
-                setOnClickListener {
-                    dialogo?.dismiss()
-                    alEditar(m.nombre)
-                }
-            })
-            lista.addView(linea)
+            lista.addView(filaConLapiz(m.nombre, "M:${m.nombre}", R.string.editar_mezcla, { alElegir("M:${m.nombre}") }) { alEditar(m.nombre) })
         }
         lista.addView(fila(actividad.getString(R.string.nueva_mezcla), null) { alEditar(null) }.apply {
             setTextColor(colorPrimario)
@@ -130,6 +139,37 @@ class ElegirGasDialog(
         Gases.COMPONENTES.forEachIndexed { i, c ->
             lista.addView(fila("${c.nombre}  ${c.formula}", "C:${i + 1}") { alElegir("C:${i + 1}") })
         }
+
+        lista.addView(cabecera(R.string.grupo_corrientes))
+        Corrientes.UNIDADES.forEach { unidad ->
+            val abierta = unidad in abiertas
+            lista.addView(TextView(actividad).apply {
+                text = (if (abierta) "▾  " else "▸  ") + unidad
+                setTextColor(colorTexto)
+                setTypeface(typeface, Typeface.BOLD)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                minHeight = dp(44f)
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(fondo())
+                setOnClickListener {
+                    if (!abiertas.remove(unidad)) abiertas.add(unidad)
+                    pintar()
+                }
+            })
+            if (abierta) {
+                Corrientes.LISTA.forEachIndexed { i, c ->
+                    if (c.unidad != unidad) return@forEachIndexed
+                    val texto = "     " + c.nombre + if (c.aproximada) "  ≈" else ""
+                    lista.addView(filaConLapiz(texto, "T:$i", R.string.copiar_a_mezclas, { alElegir("T:$i") }) { alCopiar(i) })
+                }
+            }
+        }
+        lista.addView(TextView(actividad).apply {
+            setText(R.string.nota_corrientes)
+            setTextColor(colorTexto.adjustAlpha(0.6f))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(0, dp(8f), 0, 0)
+        })
         lista.addView(TextView(actividad).apply {
             setText(R.string.nota_gerg)
             setTextColor(colorTexto.adjustAlpha(0.6f))
