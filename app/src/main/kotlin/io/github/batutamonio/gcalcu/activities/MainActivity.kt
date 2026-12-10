@@ -10,7 +10,6 @@ import io.github.batutamonio.gcalcu.databinding.ActivityMainBinding
 import io.github.batutamonio.gcalcu.extensions.config
 import org.fossify.commons.databinding.BottomTablayoutItemBinding
 import org.fossify.commons.dialogs.ConfirmationDialog
-import org.fossify.commons.extensions.appLaunched
 import org.fossify.commons.extensions.getBottomNavigationBackgroundColor
 import org.fossify.commons.extensions.getColoredDrawableWithColor
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -29,7 +28,11 @@ class MainActivity : SimpleActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
-        appLaunched(BuildConfig.APPLICATION_ID)
+        // Sin el aviso de Fossify sobre el color del icono al entrar en Personalizar colores.
+        // No se llama a appLaunched() de Fossify: miraba el almacenamiento, cambiaba componentes de
+        // la app y lanzaba los avisos de donar y valorar. Solo hace falta el identificador de la app.
+        config.wasAppIconCustomizationWarningShown = true
+        config.appId = BuildConfig.APPLICATION_ID
         // Al abrir la app, Científica empieza en la unidad elegida en Ajustes
         if (savedInstanceState == null) config.radianes = config.radianesAlAbrir
         configurarMenu()

@@ -6,6 +6,23 @@
         android:name="android.permission.USE_FINGERPRINT"
         tools:node="remove" />
 
+    <!--
+        Fossify Commons: se quita todo lo que la librería añade para hablar con otras apps.
+        Sin estas entradas no puede ver la app «Thank You» ni leer o escribir sus colores globales.
+    -->
+    <queries>
+        <package
+            android:name="org.fossify.thankyou"
+            tools:node="remove" />
+        <package
+            android:name="org.fossify.thankyou.debug"
+            tools:node="remove" />
+    </queries>
+
+    <uses-permission
+        android:name="org.fossify.android.permission.WRITE_GLOBAL_SETTINGS"
+        tools:node="remove" />
+
     <!-- Divisas: descargar los tipos de cambio y los gráficos -->
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -71,6 +88,31 @@
             android:label="@string/about"
             android:parentActivityName=".activities.MainActivity"
             android:screenOrientation="portrait" />
+
+        <!-- Fossify Commons: receptor de «colores globales cambiados» y pantallas que GCalcu no usa -->
+        <receiver
+            android:name="org.fossify.commons.receivers.FossifyBroadcastReceiver"
+            tools:node="remove" />
+
+        <activity
+            android:name="org.fossify.commons.activities.DonationActivity"
+            tools:node="remove" />
+
+        <activity
+            android:name="org.fossify.commons.activities.AppLockActivity"
+            tools:node="remove" />
+
+        <activity
+            android:name="org.fossify.commons.activities.ManageBlockedNumbersActivity"
+            tools:node="remove" />
+
+        <activity
+            android:name="org.fossify.commons.activities.ContributorsActivity"
+            tools:node="remove" />
+
+        <activity
+            android:name="org.fossify.commons.activities.LicenseActivity"
+            tools:node="remove" />
 
         <activity
             android:name="org.fossify.commons.activities.CustomizationActivity"

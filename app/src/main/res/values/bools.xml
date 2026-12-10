@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Desactiva los avisos automáticos de Fossify Commons (donar y valorar la app) -->
+    <bool name="is_paid_app">true</bool>
+</resources>
