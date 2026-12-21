@@ -65,8 +65,11 @@ object Gases {
     /** «94,5» → 94.5. Vacío o raro → null. */
     fun numero(texto: String): Double? = texto.replace(".", "").replace(',', '.').replace(Calculadora.MENOS, '-').toDoubleOrNull()
 
-    /** Nombre limpio para guardar: sin saltos de línea ni «|», ni espacios a los lados. */
-    fun limpiarNombre(nombre: String) = nombre.replace('\n', ' ').replace('|', '/').replace('\t', ' ').trim()
+    /**
+     * Nombre limpio para guardar: sin saltos de línea, sin «|» (separa nombre y valores al guardar
+     * las mezclas) ni «;» (separa los datos de una fila del historial), y sin espacios a los lados.
+     */
+    fun limpiarNombre(nombre: String) = nombre.replace('\n', ' ').replace('|', '/').replace(';', ',').replace('\t', ' ').trim()
 
     /** Mezclas guardadas: una por línea, «nombre|v1;v2;…;v21». */
     fun mezclasATexto(mezclas: List<Mezcla>) = mezclas.joinToString("\n") { m ->

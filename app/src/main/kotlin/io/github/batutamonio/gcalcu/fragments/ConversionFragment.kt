@@ -631,7 +631,16 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
             alElegir = { codigo ->
                 if (paraZ) context.config.convGasZ = codigo else context.config.convFluido = codigo
                 recalcularGases()
-                enfocar(if (paraZ) Campo.Z else Campo.DENSIDAD)
+                // El teclado no va al campo calculado (al escribir en él se perdería el fluido elegido):
+                // va a la T de la que depende o, si no depende de nada, al valor
+                enfocar(
+                    when {
+                        codigo.isEmpty() -> if (paraZ) Campo.Z else Campo.DENSIDAD
+                        paraZ -> Campo.T
+                        camposFluido().first -> Campo.TM
+                        else -> Campo.VALOR
+                    }
+                )
             },
             alEditar = { nombre ->
                 val intent = Intent(context, MezclaActivity::class.java)
@@ -941,7 +950,9 @@ class ConversionFragment(context: Context, attributeSet: AttributeSet) : MyViewP
         binding.convCampoDensidad.campoUnidad.text = context.getString(R.string.kg_m3)
         binding.convCampoT.campoUnidad.text = (if (context.config.convTF) "°F" else "°C") + " ▾"
         binding.convCampoP.campoUnidad.text = (if (context.config.convPPsi) "psia" else "bar(a)") + " ▾"
-        binding.convCampoZ.campoUnidad.text = (Gases.nombre(context.config.convGasZ, mezclas()) ?: context.getString(R.string.gas)) + " ▾"
+        // En el campo Z solo cabe un nombre corto; el completo sale en la nota de debajo
+        val gasZ = Gases.nombre(context.config.convGasZ, mezclas()) ?: context.getString(R.string.gas)
+        binding.convCampoZ.campoUnidad.text = (if (gasZ.length > 8) gasZ.take(7) + "…" else gasZ) + " ▾"
         binding.convCampoTm.campoUnidad.text = (if (context.config.convTF) "°F" else "°C") + " ▾"
         binding.convCampoPm.campoUnidad.text = (if (context.config.convPPsi) "psia" else "bar(a)") + " ▾"
         CAMPOS_EXTRA.forEach { c ->

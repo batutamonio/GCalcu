@@ -21,6 +21,9 @@ class SplashActivity : AppCompatActivity() {
             baseConfig.backgroundColor =
                 resources.getColor(if (oscuro) R.color.theme_dark_background_color else R.color.theme_light_background_color, theme)
         }
+        // Fossify cuenta los arranques para mostrar su aviso de «versión falsa» (cada 100) y para cerrar
+        // Personalizar colores al elegir color (a partir de 50). GCalcu no lleva esa cuenta: se deja en 1.
+        baseConfig.appRunCount = 1
         startActivity(Intent(this, MainActivity::class.java))
         finish()
     }
